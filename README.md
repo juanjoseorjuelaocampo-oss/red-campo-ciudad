@@ -4,8 +4,11 @@
   <a href="../../releases"><b>Descargar para Android</b></a> ·
   <a href="#cómo-funciona">Cómo funciona</a> ·
   <a href="#las-pantallas">Pantallas</a> ·
-  <a href="#probarla-en-tu-pc">Probarla en tu PC</a>
+  <a href="#probarla-en-tu-pc">Probarla en tu PC</a> ·
+  <a href="#súmate"><b>Súmate</b></a>
 </p>
+
+<p align="center"><b>Por Colombia, para Colombia.</b></p>
 
 Una app para que las fincas vendan directo a la ciudad, aprovechando el viaje de alguien que ya va a bajar. La finca corta solo lo que ya vendió, el comprador revisa antes de pagar y el envío se reparte entre todos los pedidos.
 
@@ -71,6 +74,25 @@ npm test        # en app: 41 pruebas; en servidor: 18
 npm run tipos   # revisión del código
 ```
 
+## Súmate
+
+Esto apenas empieza y solo no se hace grande. No hace falta saber programar.
+
+| Si tú… | Puedes ayudar con |
+|---|---|
+| **Programas** | Probar en celulares, arreglar errores, la versión para iPhone |
+| **Sabes de servidores** | Ponerlo en internet con poco costo, copias de seguridad, seguridad |
+| **Diseñas** | Que lo use sin ayuda alguien que casi no usa el celular |
+| **Tienes una finca o conoces el campo** | Decir qué falta, qué sobra y cómo se vende de verdad |
+| **Llevas carga** | Contar cuánto cuesta un viaje y qué cabe en cada carro |
+| **Sabes de leyes, alimentos o impuestos** | Revisar qué hay que cumplir antes de usarla con gente |
+| **Creas contenido** | Mostrar el proyecto y traer fincas, compradores y manos |
+| **Tienes una idea** | Contarla: también sirve |
+
+**[Quiero sumarme](../../issues/new?template=sumarme.yml)** · [Tengo una idea](../../issues/new?template=idea.yml) · [Encontré un error](../../issues/new?template=error.yml) · [Guía para ayudar](CONTRIBUTING.md)
+
+Para escribir hace falta una cuenta gratis de GitHub.
+
 ## Cómo está organizado
 
 | Carpeta | Qué hay |
@@ -103,6 +125,4 @@ Cada cosa que pasa se guarda como un **hecho** (pidió, recogió, pagó). El est
 
 ## Licencia
 
-© 2026 juanjoseorjuelaocampo-oss. Todos los derechos reservados.
-
-Este proyecto **no es de código abierto**. Puedes ver el código aquí, pero no usarlo, copiarlo ni distribuirlo sin permiso. Lo hecho por otros (créditos de arriba y dependencias) conserva su propia licencia.
+Puedes ver el código, copiarlo y cambiarlo **para proponer mejoras a este proyecto**. Todavía no tiene una licencia abierta: para cualquier otro uso, pregunta primero. Lo hecho por otros (créditos de arriba y dependencias) conserva su propia licencia.

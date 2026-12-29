@@ -1,0 +1,32 @@
+name: Quiero sumarme
+description: Programación, servidores, diseño, campo, transporte, difusión o lo que sepas hacer
+title: "Me sumo: "
+body:
+  - type: markdown
+    attributes:
+      value: "**Esto es público.** No pongas tu teléfono, tu dirección ni datos de otras personas."
+  - type: checkboxes
+    id: con
+    attributes:
+      label: ¿Con qué puedes ayudar?
+      options:
+        - label: Programar
+        - label: Servidores
+        - label: Diseño
+        - label: Campo (tengo o conozco fincas)
+        - label: Transporte
+        - label: Leyes, alimentos o impuestos
+        - label: Redes y contenido
+        - label: Otra cosa
+  - type: textarea
+    id: cuenta
+    attributes:
+      label: Cuéntanos de ti
+      description: Qué haces y qué te gustaría hacer aquí. Si creas contenido, puedes poner el enlace a tu perfil público.
+    validations:
+      required: true
+  - type: input
+    id: zona
+    attributes:
+      label: ¿De qué ciudad o región eres?
+      description: Opcional.

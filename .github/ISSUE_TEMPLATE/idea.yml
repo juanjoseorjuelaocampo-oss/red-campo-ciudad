@@ -1,0 +1,14 @@
+name: Tengo una idea
+description: Algo que haría esto más útil o más grande
+title: "Idea: "
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: ¿Cuál es la idea?
+    validations:
+      required: true
+  - type: textarea
+    id: quien
+    attributes:
+      label: ¿A quién le sirve y qué problema le quita?
