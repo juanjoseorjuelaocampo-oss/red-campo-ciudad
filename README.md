@@ -130,7 +130,7 @@ Cada cosa que pasa se guarda como un **hecho** (pidió, recogió, pagó). El est
 **Nadie puede ganar dinero a costa de este proyecto.** No se permite venderlo, cobrar por usarlo, ponerle publicidad ni meterlo en un producto o servicio pago.
 
 - **Sí puedes** ver el código, copiarlo y cambiarlo para proponer mejoras aquí.
-- **Para cualquier otro uso,** pregunta primero.
+- **Para cualquier otro uso,** como llevarla a tu región, [pide permiso primero](../../issues/new?template=sumarme.yml) y espera la respuesta.
 - **Las fincas y los transportadores sí cobran lo suyo:** la cosecha y el viaje. Para eso es la app.
 
 Por esa regla no es "código abierto" en el sentido formal, aunque el código esté a la vista. Lo hecho por otros (créditos de arriba y dependencias) conserva su propia licencia.
