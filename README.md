@@ -99,4 +99,10 @@ Cada cosa que pasa se guarda como un **hecho** (pidió, recogió, pagó). El est
 
 - Mapa y caminos: © colaboradores de [OpenStreetMap](https://www.openstreetmap.org/copyright), licencia ODbL.
 - Letra: [Archivo](https://fonts.google.com/specimen/Archivo), licencia OFL.
-- La app parte de la plantilla de [Expo](https://expo.dev), licencia MIT ([aviso](app/LICENSE)).
+- La app empezó con la plantilla inicial de [Expo](https://expo.dev). Su [aviso de licencia](app/AVISO-PLANTILLA-EXPO.txt) cubre solo esa plantilla, no este proyecto.
+
+## Licencia
+
+© 2026 juanjoseorjuelaocampo-oss. Todos los derechos reservados.
+
+Este proyecto **no es de código abierto**. Puedes ver el código aquí, pero no usarlo, copiarlo ni distribuirlo sin permiso. Lo hecho por otros (créditos de arriba y dependencias) conserva su propia licencia.
