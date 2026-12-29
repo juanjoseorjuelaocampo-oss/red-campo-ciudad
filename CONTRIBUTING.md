@@ -31,4 +31,4 @@ Cuéntanos en [Quiero sumarme](../../issues/new?template=sumarme.yml) qué sabes
 - Lo pendiente está en [INSTALAR.md](INSTALAR.md).
 
 ## El trato
-Con respeto y sin campaña política. Lo que envías queda con la misma licencia del proyecto, la [AGPL](LICENSE), y sigue siendo de tu autoría.
+Con respeto y sin campaña política. Al enviar un cambio aceptas que haga parte de este proyecto. Es trabajo voluntario y sin ánimo de lucro: [nadie puede ganar dinero a costa de esto](README.md#uso-y-licencia).
