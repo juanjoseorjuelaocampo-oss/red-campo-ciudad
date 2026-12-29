@@ -1,0 +1,592 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-28T15:28:11.443Z"
+ },
+ "title": "Red Campo-Ciudad: diseño conceptual",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1330,
+   "h": 560,
+   "title": "La idea"
+  },
+  "Transporta1.dc.html": {
+   "x": 0,
+   "y": 980,
+   "w": 390,
+   "h": 844,
+   "title": "Elegir salida",
+   "is_interactive": true
+  },
+  "Transporta2.dc.html": {
+   "x": 470,
+   "y": 980,
+   "w": 390,
+   "h": 844,
+   "title": "Recoger",
+   "is_interactive": true
+  },
+  "Transporta3.dc.html": {
+   "x": 940,
+   "y": 980,
+   "w": 390,
+   "h": 844,
+   "title": "Entregar",
+   "is_interactive": true
+  },
+  "Transporta4.dc.html": {
+   "x": 1410,
+   "y": 980,
+   "w": 390,
+   "h": 844,
+   "title": "Cuentas",
+   "is_interactive": true
+  },
+  "Compra1.dc.html": {
+   "x": 0,
+   "y": 2244,
+   "w": 390,
+   "h": 844,
+   "title": "Cosecha",
+   "is_interactive": true
+  },
+  "Compra2.dc.html": {
+   "x": 470,
+   "y": 2244,
+   "w": 390,
+   "h": 844,
+   "title": "Confirmar pedido",
+   "is_interactive": true
+  },
+  "Compra3.dc.html": {
+   "x": 940,
+   "y": 2244,
+   "w": 390,
+   "h": 844,
+   "title": "Seguimiento",
+   "is_interactive": true
+  },
+  "Compra4.dc.html": {
+   "x": 1410,
+   "y": 2244,
+   "w": 390,
+   "h": 844,
+   "title": "Revisar y pagar",
+   "is_interactive": true
+  },
+  "Compra8.dc.html": {
+   "x": 1880,
+   "y": 2244,
+   "w": 390,
+   "h": 844,
+   "title": "Desde el segundo pedido: pagar el envío",
+   "is_interactive": true
+  },
+  "Finca1.dc.html": {
+   "x": 0,
+   "y": 3508,
+   "w": 390,
+   "h": 844,
+   "title": "Qué tengo",
+   "is_interactive": true
+  },
+  "Finca2.dc.html": {
+   "x": 470,
+   "y": 3508,
+   "w": 390,
+   "h": 844,
+   "title": "Alistar",
+   "is_interactive": true
+  },
+  "Finca3.dc.html": {
+   "x": 940,
+   "y": 3508,
+   "w": 390,
+   "h": 844,
+   "title": "Mi plata",
+   "is_interactive": true
+  },
+  "Senal1.dc.html": {
+   "x": 0,
+   "y": 4772,
+   "w": 390,
+   "h": 844,
+   "title": "Quedó guardado",
+   "is_interactive": true
+  },
+  "Senal2.dc.html": {
+   "x": 470,
+   "y": 4772,
+   "w": 390,
+   "h": 844,
+   "title": "Esto vendiste",
+   "is_interactive": true
+  },
+  "Senal3.dc.html": {
+   "x": 940,
+   "y": 4772,
+   "w": 390,
+   "h": 844,
+   "title": "Compartir con un vecino",
+   "is_interactive": true
+  },
+  "Senal4.dc.html": {
+   "x": 1410,
+   "y": 4772,
+   "w": 390,
+   "h": 844,
+   "title": "Al día",
+   "is_interactive": true
+  },
+  "Senal5.dc.html": {
+   "x": 1880,
+   "y": 4772,
+   "w": 390,
+   "h": 844,
+   "title": "El transportador lleva los datos",
+   "is_interactive": true
+  },
+  "Entrar1.dc.html": {
+   "x": 0,
+   "y": 6036,
+   "w": 390,
+   "h": 844,
+   "title": "Crear la cuenta",
+   "is_interactive": true
+  },
+  "Entrar3.dc.html": {
+   "x": 470,
+   "y": 6036,
+   "w": 390,
+   "h": 844,
+   "title": "Escribir el código",
+   "is_interactive": true
+  },
+  "Entrar4.dc.html": {
+   "x": 940,
+   "y": 6036,
+   "w": 390,
+   "h": 844,
+   "title": "Comprador: quién responde",
+   "is_interactive": true
+  },
+  "Entrar5.dc.html": {
+   "x": 1410,
+   "y": 6036,
+   "w": 390,
+   "h": 844,
+   "title": "Campesino: quién responde",
+   "is_interactive": true
+  },
+  "Entrar6.dc.html": {
+   "x": 1880,
+   "y": 6036,
+   "w": 390,
+   "h": 844,
+   "title": "Transportador: quién responde",
+   "is_interactive": true
+  },
+  "Entrar2.dc.html": {
+   "x": 2350,
+   "y": 6036,
+   "w": 390,
+   "h": 844,
+   "title": "Permiso del transportador",
+   "is_interactive": true
+  },
+  "Compra5.dc.html": {
+   "x": 2820,
+   "y": 6036,
+   "w": 390,
+   "h": 844,
+   "title": "Dónde recibo",
+   "is_interactive": true
+  },
+  "Compra6.dc.html": {
+   "x": 3290,
+   "y": 6036,
+   "w": 390,
+   "h": 844,
+   "title": "Aún no llegamos",
+   "is_interactive": true
+  },
+  "Compra7.dc.html": {
+   "x": 3760,
+   "y": 6036,
+   "w": 390,
+   "h": 844,
+   "title": "Detalle del producto",
+   "is_interactive": true
+  },
+  "Cambio1.dc.html": {
+   "x": 0,
+   "y": 7300,
+   "w": 390,
+   "h": 844,
+   "title": "El viaje no sale",
+   "is_interactive": true
+  },
+  "Cambio2.dc.html": {
+   "x": 470,
+   "y": 7300,
+   "w": 390,
+   "h": 844,
+   "title": "Un producto no llega",
+   "is_interactive": true
+  },
+  "Cambio3.dc.html": {
+   "x": 940,
+   "y": 7300,
+   "w": 390,
+   "h": 844,
+   "title": "Algo llegó mal",
+   "is_interactive": true
+  },
+  "Cambio7.dc.html": {
+   "x": 1410,
+   "y": 7300,
+   "w": 390,
+   "h": 844,
+   "title": "Respuesta al reclamo",
+   "is_interactive": true
+  },
+  "Cambio4.dc.html": {
+   "x": 1880,
+   "y": 7300,
+   "w": 390,
+   "h": 844,
+   "title": "No tengo todo eso",
+   "is_interactive": true
+  },
+  "Cambio5.dc.html": {
+   "x": 2350,
+   "y": 7300,
+   "w": 390,
+   "h": 844,
+   "title": "Permiso del vecino",
+   "is_interactive": true
+  },
+  "Cambio6.dc.html": {
+   "x": 2820,
+   "y": 7300,
+   "w": 390,
+   "h": 844,
+   "title": "Cuentas sin señal",
+   "is_interactive": true
+  },
+  "Promotor.dc.html": {
+   "x": 0,
+   "y": 8564,
+   "w": 1330,
+   "h": 860,
+   "title": "En computador: por resolver"
+  },
+  "Promo1.dc.html": {
+   "x": 0,
+   "y": 9504,
+   "w": 390,
+   "h": 844,
+   "title": "En celular: por resolver",
+   "is_interactive": true
+  },
+  "Promo2.dc.html": {
+   "x": 470,
+   "y": 9504,
+   "w": 390,
+   "h": 844,
+   "title": "Llamar a una finca",
+   "is_interactive": true
+  },
+  "Promo8.dc.html": {
+   "x": 940,
+   "y": 9504,
+   "w": 390,
+   "h": 844,
+   "title": "La finca tiene menos",
+   "is_interactive": true
+  },
+  "Promo4.dc.html": {
+   "x": 1410,
+   "y": 9504,
+   "w": 390,
+   "h": 844,
+   "title": "Buscar suplente",
+   "is_interactive": true
+  },
+  "Promo5.dc.html": {
+   "x": 1880,
+   "y": 9504,
+   "w": 390,
+   "h": 844,
+   "title": "Un pago no coincide",
+   "is_interactive": true
+  },
+  "Promo3.dc.html": {
+   "x": 2350,
+   "y": 9504,
+   "w": 390,
+   "h": 844,
+   "title": "Nada por resolver",
+   "is_interactive": true
+  },
+  "Promo6.dc.html": {
+   "x": 0,
+   "y": 10428,
+   "w": 390,
+   "h": 844,
+   "title": "Visitar una finca nueva",
+   "is_interactive": true
+  },
+  "Promo7.dc.html": {
+   "x": 470,
+   "y": 10428,
+   "w": 390,
+   "h": 844,
+   "title": "La visita",
+   "is_interactive": true
+  },
+  "Promo11.dc.html": {
+   "x": 940,
+   "y": 10428,
+   "w": 390,
+   "h": 844,
+   "title": "Revisar un transportador",
+   "is_interactive": true
+  },
+  "Promo9.dc.html": {
+   "x": 1410,
+   "y": 10428,
+   "w": 390,
+   "h": 844,
+   "title": "Problema en la vía",
+   "is_interactive": true
+  },
+  "Promo10.dc.html": {
+   "x": 1880,
+   "y": 10428,
+   "w": 390,
+   "h": 844,
+   "title": "Mover o cancelar el viaje",
+   "is_interactive": true
+  },
+  "Corredor.dc.html": {
+   "x": 1410,
+   "y": 8564,
+   "w": 1330,
+   "h": 860,
+   "title": "En computador: cambiar el corredor"
+  },
+  "Ofrece1.dc.html": {
+   "x": 0,
+   "y": 11692,
+   "w": 390,
+   "h": 844,
+   "title": "Qué quiero ofrecer",
+   "is_interactive": true
+  },
+  "Ofrece2.dc.html": {
+   "x": 470,
+   "y": 11692,
+   "w": 390,
+   "h": 844,
+   "title": "Escoger de la lista",
+   "is_interactive": true
+  },
+  "Ofrece7.dc.html": {
+   "x": 940,
+   "y": 11692,
+   "w": 390,
+   "h": 844,
+   "title": "Configurar un producto",
+   "is_interactive": true
+  },
+  "Ofrece3.dc.html": {
+   "x": 1410,
+   "y": 11692,
+   "w": 390,
+   "h": 844,
+   "title": "Huevos: tamaño y tipo",
+   "is_interactive": true
+  },
+  "Ofrece4.dc.html": {
+   "x": 1880,
+   "y": 11692,
+   "w": 390,
+   "h": 844,
+   "title": "Cantidad y precio",
+   "is_interactive": true
+  },
+  "Ofrece5.dc.html": {
+   "x": 2350,
+   "y": 11692,
+   "w": 390,
+   "h": 844,
+   "title": "Queso: permiso y frío",
+   "is_interactive": true
+  },
+  "Ofrece6.dc.html": {
+   "x": 2820,
+   "y": 11692,
+   "w": 390,
+   "h": 844,
+   "title": "No está mi producto",
+   "is_interactive": true
+  },
+  "Compra9.dc.html": {
+   "x": 3290,
+   "y": 11692,
+   "w": 390,
+   "h": 844,
+   "title": "El comprador ve los huevos",
+   "is_interactive": true
+  },
+  "Compra10.dc.html": {
+   "x": 3760,
+   "y": 11692,
+   "w": 390,
+   "h": 844,
+   "title": "El comprador ve el queso",
+   "is_interactive": true
+  },
+  "Promo12.dc.html": {
+   "x": 4230,
+   "y": 11692,
+   "w": 390,
+   "h": 844,
+   "title": "Promotor: qué se permite",
+   "is_interactive": true
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "Transporta1.dc.html",
+  "Transporta2.dc.html",
+  "Transporta3.dc.html",
+  "Transporta4.dc.html",
+  "Compra1.dc.html",
+  "Compra2.dc.html",
+  "Compra3.dc.html",
+  "Compra4.dc.html",
+  "Compra8.dc.html",
+  "Finca1.dc.html",
+  "Finca2.dc.html",
+  "Finca3.dc.html",
+  "Senal1.dc.html",
+  "Senal2.dc.html",
+  "Senal3.dc.html",
+  "Senal4.dc.html",
+  "Senal5.dc.html",
+  "Entrar1.dc.html",
+  "Entrar3.dc.html",
+  "Entrar4.dc.html",
+  "Entrar5.dc.html",
+  "Entrar6.dc.html",
+  "Entrar2.dc.html",
+  "Compra5.dc.html",
+  "Compra6.dc.html",
+  "Compra7.dc.html",
+  "Cambio1.dc.html",
+  "Cambio2.dc.html",
+  "Cambio3.dc.html",
+  "Cambio7.dc.html",
+  "Cambio4.dc.html",
+  "Cambio5.dc.html",
+  "Cambio6.dc.html",
+  "Promotor.dc.html",
+  "Promo1.dc.html",
+  "Promo2.dc.html",
+  "Promo8.dc.html",
+  "Promo4.dc.html",
+  "Promo5.dc.html",
+  "Promo3.dc.html",
+  "Promo6.dc.html",
+  "Promo7.dc.html",
+  "Promo11.dc.html",
+  "Promo9.dc.html",
+  "Promo10.dc.html",
+  "Corredor.dc.html",
+  "Ofrece1.dc.html",
+  "Ofrece2.dc.html",
+  "Ofrece7.dc.html",
+  "Ofrece3.dc.html",
+  "Ofrece4.dc.html",
+  "Ofrece5.dc.html",
+  "Ofrece6.dc.html",
+  "Compra9.dc.html",
+  "Compra10.dc.html",
+  "Promo12.dc.html"
+ ],
+ "notes": {
+  "t1": {
+   "x": 0,
+   "y": 720,
+   "text": "Transportador",
+   "kind": "title1",
+   "maxW": 1330
+  },
+  "t2": {
+   "x": 0,
+   "y": 1984,
+   "text": "Comprador",
+   "kind": "title1",
+   "maxW": 1330
+  },
+  "t3": {
+   "x": 0,
+   "y": 3248,
+   "text": "Campesino",
+   "kind": "title1",
+   "maxW": 1330
+  },
+  "t4": {
+   "x": 0,
+   "y": 4512,
+   "text": "Cuando no hay señal",
+   "kind": "title1",
+   "maxW": 1330
+  },
+  "t5": {
+   "x": 0,
+   "y": 5776,
+   "text": "Entrar y encontrar",
+   "kind": "title1",
+   "maxW": 1330
+  },
+  "t6": {
+   "x": 0,
+   "y": 7040,
+   "text": "Cuando algo cambia",
+   "kind": "title1",
+   "maxW": 1330
+  },
+  "t7": {
+   "x": 0,
+   "y": 8304,
+   "text": "Promotor",
+   "kind": "title1",
+   "maxW": 1330
+  },
+  "t8": {
+   "x": 0,
+   "y": 11432,
+   "text": "Catálogo para ofrecer",
+   "kind": "title1",
+   "maxW": 1330
+  },
+  "ej": {
+   "x": 1410,
+   "y": 0,
+   "w": 300,
+   "text": "Nombres, precios, horas y mapas son de ejemplo. El mapa es un esquema, no calles reales. Los dibujos de productos guardan el lugar de las fotos reales de cada cosecha.",
+   "fill": "yellow"
+  }
+ },
+ "designSystems": []
+}

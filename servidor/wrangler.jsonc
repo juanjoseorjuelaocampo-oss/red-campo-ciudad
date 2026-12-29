@@ -1,0 +1,8 @@
+{
+  "name": "red-campo-ciudad-piloto",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "durable_objects": { "bindings": [{ "name": "RED", "class_name": "RedCorredor" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["RedCorredor"] }]
+  // INVITACION es un secreto: en el PC va en .dev.vars; en internet, con `wrangler secret put INVITACION`.
+}

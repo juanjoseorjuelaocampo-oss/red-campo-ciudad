@@ -1,32 +1,102 @@
-# Red Campo-Ciudad, la app
+<p align="center"><img src="docs/imagenes/portada.png" alt="Red Campo-Ciudad: del campo a tu casa, con quien ya va a bajar" width="100%"></p>
 
-Un viaje completo entre campesino, comprador y transportador. Sin servidor funciona en **un solo celular**; con servidor, cada persona usa el suyo.
+<p align="center">
+  <a href="../../releases"><b>Descargar para Android</b></a> ·
+  <a href="#cómo-funciona">Cómo funciona</a> ·
+  <a href="#las-pantallas">Pantallas</a> ·
+  <a href="#probarla-en-tu-pc">Probarla en tu PC</a>
+</p>
 
-- `npm start`: abre la app; el código QR se lee con Expo Go en un celular Android con el mismo wifi.
-- `npm run web`: la abre en el navegador (sin cámara obligatoria).
-- `npm test` y `npm run tipos`: pruebas de las reglas y revisión del código.
+Una app para que las fincas vendan directo a la ciudad, aprovechando el viaje de alguien que ya va a bajar. La finca corta solo lo que ya vendió, el comprador revisa antes de pagar y el envío se reparte entre todos los pedidos.
 
-## Con varios celulares
-1. En `../servidor`: copiar `.dev.vars.example` como `.dev.vars` (una vez) y `npm run dev`.
-2. Aquí, crear `.env.local` con `EXPO_PUBLIC_SERVIDOR=http://LA-IP-DEL-PC:8787` (se ve con `ipconfig`) y correr `npm start`.
-3. Celulares y PC en el mismo wifi. El código de invitación de prueba está en `.dev.vars`.
+**Funciona sin señal:** todo se guarda en el celular y se envía cuando vuelve el internet.
 
-## Cómo está hecha
-- `src/reglas.ts`: las reglas y las cifras (`CIFRAS`). Cada cosa que pasa es un **hecho**; el estado se calcula desde los hechos.
-- `src/datos.tsx`: guarda los hechos en el celular. Los que tienen `enviado = 0` esperan al servidor. Lo que el servidor rechaza sale como aviso.
-- `src/red.ts`: habla con el servidor. La llave de cada cuenta vive solo en su celular.
-- `src/paquete.ts`, `src/sobre.ts`: lo que un celular lleva de otro sin internet. Va cerrado: solo lo abren el servidor y su dueño.
-- `src/cerca.ts`, `src/archivo.ts`: cómo se pasa. De cerca necesita una versión instalable (no sirve en Expo Go) y no se ha probado en celulares; en archivo sirve en todas partes.
-- `src/caminos.ts`: distancias con el mapa de la zona de Buga guardado en el celular (© OpenStreetMap, licencia ODbL). El mapa se rehace con `node herramientas/caminos.mjs`.
-- `src/recorrido.ts`: graba el camino y comparte por dónde va, también con la pantalla apagada (en la versión instalada). Del camino guardado se quitan los primeros 300 m y la llegada.
-- `src/mapa.tsx`: el mapa que se ve, dibujado con esos mismos caminos; no pide nada a internet.
-- `src/recordatorios.ts`, `src/avisar.ts`: qué recordar y cuándo; suenan en el celular, sin servidor.
-- `src/reclamo.tsx`: lo que llegó mal, como lo cuenta el comprador y como lo ven los demás.
-- Borrar una cuenta: `tachar` en `src/reglas.ts` reescribe los hechos sin los datos de la persona. Si un hecho nuevo guarda algo personal, hay que sumarlo ahí.
-- `src/fotos.ts`: achica la foto y le quita la ubicación antes de guardarla.
-- `src/catalogo.json`: sale de `../diseno/catalogo.mjs`; no se edita a mano.
-- `src/app/`: una pantalla por archivo.
+> **Es un piloto, para la zona de Buga (Colombia).** Se ha probado en el navegador de un PC, todavía no con gente. Las cifras son supuestas y las personas de las capturas son inventadas.
 
-Para instalarla en un celular: [INSTALAR.md](../INSTALAR.md).
+## Cómo funciona
 
-El cuadro "Para probar" solo aparece mientras se desarrolla.
+```mermaid
+flowchart LR
+  A["🌱 La finca<br/>dice qué tiene y a cómo"] --> B["🧺 El comprador<br/>pide para un día"]
+  B --> C{"¿Alcanzan<br/>los pedidos?"}
+  C -- Sí --> D["✂️ La finca corta<br/>solo lo vendido"]
+  C -- No --> E["El viaje no sale<br/>y nadie paga"]
+  D --> F["🚚 El transportador<br/>recoge y entrega"]
+  F --> G["✅ El comprador<br/>revisa y paga"]
+```
+
+Los pedidos cierran dos días antes, a las 6 p. m. La plata va directo de una persona a otra, en efectivo o por Nequi: la app lleva las cuentas, pero no la recibe. Un pago solo lo da por cerrado quien lo recibió.
+
+<p align="center"><img src="docs/imagenes/envio.png" alt="Envío por pedido en un viaje de $90.000: con 7 pedidos serían $15.800 y no sale; con 14 baja a $7.900 y con 20 a $6.100. El máximo es $12.000." width="80%"></p>
+
+## Las pantallas
+
+| Quien compra | Quien vende | Quien lleva | Quien ayuda en la vereda |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/imagenes/compra.png" alt="Cosecha disponible para el sábado" width="200"> | <img src="docs/imagenes/finca.png" alt="Lo que vendió la finca y tiene que cortar" width="200"> | <img src="docs/imagenes/recoger.png" alt="Qué recoger en cada finca, con el mapa de la ruta" width="200"> | <img src="docs/imagenes/promotor.png" alt="Resumen de los viajes para el promotor" width="200"> |
+| Ve qué hay para ese día | Sabe cuánto cortar | Sigue la ruta sin internet | Solo ve lo que hay por resolver |
+
+| Pedir | Recibir con un código | Entregar |
+|:---:|:---:|:---:|
+| <img src="docs/imagenes/pedido.png" alt="Resumen del pedido antes de confirmar" width="200"> | <img src="docs/imagenes/mio.png" alt="Código para recibir el pedido" width="200"> | <img src="docs/imagenes/entregar.png" alt="Entrega de un pedido con su código" width="200"> |
+
+## Qué trae
+
+- **Sin internet:** pedir, vender, recoger y entregar. Un vecino puede llevar los datos de otro, cerrados, sin poder leerlos.
+- **Mapa guardado en el celular,** con la ruta entre las fincas y Buga.
+- **Reclamos con foto:** el comprador paga lo que llegó bien y lo demás se revisa.
+- **Privacidad:** la dirección solo la ven quienes participan en ese pedido; el teléfono, ellos y el promotor. Cada persona puede borrar su cuenta.
+- **Un catálogo de 126 productos,** para escoger de una lista en vez de escribir. [Ver el catálogo](CATALOGO.md).
+
+<p align="center"><img src="docs/imagenes/catalogo.png" alt="Productos por grupo: frutas 34, verduras 29, hierbas y flores 15, miel, panela y café 11, plátano, yuca y papa 10, carnes y pescado 10, granos 8, leche y quesos 6, huevos 3" width="80%"></p>
+
+## Descargar
+
+El instalador para Android está en [Releases](../../releases). Es una versión **de prueba**: funciona en un solo celular, no se conecta con otros y está firmada con una clave de prueba.
+
+## Probarla en tu PC
+
+Hace falta [Node.js](https://nodejs.org) 24.
+
+```bash
+cd app
+npm install
+npm run web
+```
+
+Así funciona en un solo equipo. Para usar varios celulares a la vez hay que encender también el servidor: los pasos están en [app/README.md](app/README.md).
+
+```bash
+npm test        # en app: 41 pruebas; en servidor: 18
+npm run tipos   # revisión del código
+```
+
+## Cómo está organizado
+
+| Carpeta | Qué hay |
+|---|---|
+| [`app/`](app) | La app: Expo y React Native, en TypeScript |
+| [`app/src/reglas.ts`](app/src/reglas.ts) | Las reglas del negocio, las mismas para la app y el servidor |
+| [`servidor/`](servidor) | Junta lo de todos los celulares: Cloudflare Workers y Durable Objects |
+| [`diseno/`](diseno) | Los bocetos y la lista de productos |
+| [`docs/`](docs) | Las imágenes de esta página |
+
+```mermaid
+flowchart LR
+  subgraph Celular
+    P[Pantallas] --> H[("Hechos guardados<br/>SQLite")]
+    R["reglas.ts"] --> P
+    H --> R
+  end
+  H <-- "cuando hay señal" --> S["Servidor<br/>Cloudflare"]
+  S --> R2["reglas.ts<br/>(las mismas)"]
+  H <-. "sin internet, cerrado" .-> V["Celular de un vecino"]
+```
+
+Cada cosa que pasa se guarda como un **hecho** (pidió, recogió, pagó). El estado siempre se calcula a partir de los hechos, así dos celulares que juntan los suyos llegan al mismo resultado.
+
+## Créditos
+
+- Mapa y caminos: © colaboradores de [OpenStreetMap](https://www.openstreetmap.org/copyright), licencia ODbL.
+- Letra: [Archivo](https://fonts.google.com/specimen/Archivo), licencia OFL.
+- La app parte de la plantilla de [Expo](https://expo.dev), licencia MIT ([aviso](app/LICENSE)).
