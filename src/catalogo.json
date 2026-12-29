@@ -1,0 +1,821 @@
+[
+ {
+  "id": "frutas",
+  "n": "Frutas",
+  "nivel": 1,
+  "p": [
+   {
+    "n": "Aguacate",
+    "t": "lorena, papelillo, hass, choquette, criollo",
+    "u": "kilo, unidad",
+    "nivel": 1
+   },
+   {
+    "n": "Banano",
+    "t": "común, bocadillo, manzano",
+    "u": "kilo, gajo, racimo",
+    "nivel": 1
+   },
+   {
+    "n": "Naranja",
+    "t": "valencia, tangelo, criolla",
+    "u": "kilo, docena, bulto",
+    "nivel": 1
+   },
+   {
+    "n": "Mandarina",
+    "t": "arrayana, oneco, criolla",
+    "u": "kilo, docena",
+    "nivel": 1
+   },
+   {
+    "n": "Limón",
+    "t": "tahití, pajarito, mandarino",
+    "u": "kilo, malla",
+    "nivel": 1
+   },
+   {
+    "n": "Lulo",
+    "t": "de castilla, la selva",
+    "u": "kilo, canasta",
+    "nivel": 1
+   },
+   {
+    "n": "Mora",
+    "t": "de castilla, sin espinas",
+    "u": "libra, kilo, canastilla",
+    "nivel": 1
+   },
+   {
+    "n": "Fresa",
+    "t": "albión, monterrey, otra",
+    "u": "libra, canastilla",
+    "nivel": 1
+   },
+   {
+    "n": "Maracuyá",
+    "t": "amarillo",
+    "u": "kilo",
+    "nivel": 1
+   },
+   {
+    "n": "Granadilla",
+    "t": "común",
+    "u": "kilo, unidad",
+    "nivel": 1
+   },
+   {
+    "n": "Gulupa",
+    "t": "común",
+    "u": "kilo",
+    "nivel": 1
+   },
+   {
+    "n": "Curuba",
+    "t": "larga, redonda",
+    "u": "kilo",
+    "nivel": 1
+   },
+   {
+    "n": "Piña",
+    "t": "oro miel, manzana, perolera",
+    "u": "unidad, kilo",
+    "nivel": 1
+   },
+   {
+    "n": "Papaya",
+    "t": "maradol, hawaiana, criolla",
+    "u": "unidad, kilo",
+    "nivel": 1
+   },
+   {
+    "n": "Mango",
+    "t": "tommy, de azúcar, hilacha, común",
+    "u": "kilo, unidad",
+    "nivel": 1
+   },
+   {
+    "n": "Guayaba",
+    "t": "pera, común, blanca",
+    "u": "kilo",
+    "nivel": 1
+   },
+   {
+    "n": "Guanábana",
+    "t": "común",
+    "u": "kilo, unidad",
+    "nivel": 1
+   },
+   {
+    "n": "Tomate de árbol",
+    "t": "rojo, amarillo",
+    "u": "kilo",
+    "nivel": 1
+   },
+   {
+    "n": "Uchuva",
+    "t": "con capacho, sin capacho",
+    "u": "libra, canastilla",
+    "nivel": 1
+   },
+   {
+    "n": "Uva",
+    "t": "isabella, otra",
+    "u": "kilo, canasta",
+    "nivel": 1
+   },
+   {
+    "n": "Melón",
+    "t": "cantalupo, otro",
+    "u": "unidad, kilo",
+    "nivel": 1
+   },
+   {
+    "n": "Sandía",
+    "t": "con semilla, sin semilla, baby",
+    "u": "unidad, kilo",
+    "nivel": 1
+   },
+   {
+    "n": "Pitaya",
+    "t": "amarilla, roja",
+    "u": "kilo, unidad",
+    "nivel": 1
+   },
+   {
+    "n": "Zapote",
+    "t": "costeño, común",
+    "u": "unidad, kilo",
+    "nivel": 1
+   },
+   {
+    "n": "Chirimoya",
+    "t": "común",
+    "u": "unidad, kilo",
+    "nivel": 1
+   },
+   {
+    "n": "Anón",
+    "t": "común",
+    "u": "unidad",
+    "nivel": 1
+   },
+   {
+    "n": "Borojó",
+    "t": "común",
+    "u": "unidad, kilo",
+    "nivel": 1
+   },
+   {
+    "n": "Guama",
+    "t": "común",
+    "u": "unidad, atado",
+    "nivel": 1
+   },
+   {
+    "n": "Mamoncillo",
+    "t": "común",
+    "u": "atado, kilo",
+    "nivel": 1
+   },
+   {
+    "n": "Coco",
+    "t": "seco, verde",
+    "u": "unidad",
+    "nivel": 1
+   },
+   {
+    "n": "Chontaduro",
+    "t": "con semilla, sin semilla",
+    "u": "kilo, racimo",
+    "nivel": 1
+   },
+   {
+    "n": "Carambolo",
+    "t": "común",
+    "u": "kilo",
+    "nivel": 1
+   },
+   {
+    "n": "Níspero",
+    "t": "común",
+    "u": "kilo, unidad",
+    "nivel": 1
+   },
+   {
+    "n": "Badea",
+    "t": "común",
+    "u": "unidad",
+    "nivel": 1
+   }
+  ]
+ },
+ {
+  "id": "verduras",
+  "n": "Verduras",
+  "nivel": 1,
+  "p": [
+   {
+    "n": "Tomate",
+    "t": "chonto, milano, cherry, riñón",
+    "u": "kilo, canastilla",
+    "nivel": 1
+   },
+   {
+    "n": "Cebolla larga",
+    "t": "junca, otra",
+    "u": "atado, kilo",
+    "nivel": 1
+   },
+   {
+    "n": "Cebolla cabezona",
+    "t": "blanca, roja",
+    "u": "kilo, bulto",
+    "nivel": 1
+   },
+   {
+    "n": "Zanahoria",
+    "t": "común, baby",
+    "u": "kilo, atado",
+    "nivel": 1
+   },
+   {
+    "n": "Lechuga",
+    "t": "crespa verde, crespa morada, batavia, romana",
+    "u": "unidad",
+    "nivel": 1
+   },
+   {
+    "n": "Repollo",
+    "t": "verde, morado",
+    "u": "unidad, kilo",
+    "nivel": 1
+   },
+   {
+    "n": "Espinaca",
+    "t": "común, bogotana",
+    "u": "atado, libra",
+    "nivel": 1
+   },
+   {
+    "n": "Acelga",
+    "t": "común",
+    "u": "atado",
+    "nivel": 1
+   },
+   {
+    "n": "Kale o col rizada",
+    "t": "crespa, lisa",
+    "u": "atado",
+    "nivel": 1
+   },
+   {
+    "n": "Brócoli",
+    "t": "común",
+    "u": "unidad, kilo",
+    "nivel": 1
+   },
+   {
+    "n": "Coliflor",
+    "t": "común",
+    "u": "unidad, kilo",
+    "nivel": 1
+   },
+   {
+    "n": "Pimentón",
+    "t": "rojo, verde, amarillo",
+    "u": "kilo, unidad",
+    "nivel": 1
+   },
+   {
+    "n": "Ají",
+    "t": "dulce, pajarito, habanero",
+    "u": "libra, bolsa",
+    "nivel": 1
+   },
+   {
+    "n": "Pepino",
+    "t": "cohombro, de guiso, europeo",
+    "u": "kilo, unidad",
+    "nivel": 1
+   },
+   {
+    "n": "Zapallo o ahuyama",
+    "t": "común, bolo, candelaria",
+    "u": "kilo, unidad",
+    "nivel": 1
+   },
+   {
+    "n": "Calabacín",
+    "t": "verde, amarillo",
+    "u": "kilo",
+    "nivel": 1
+   },
+   {
+    "n": "Habichuela",
+    "t": "común, larga",
+    "u": "kilo, libra",
+    "nivel": 1
+   },
+   {
+    "n": "Berenjena",
+    "t": "morada, rayada",
+    "u": "kilo, unidad",
+    "nivel": 1
+   },
+   {
+    "n": "Remolacha",
+    "t": "común",
+    "u": "kilo, atado",
+    "nivel": 1
+   },
+   {
+    "n": "Rábano",
+    "t": "rojo, blanco",
+    "u": "atado",
+    "nivel": 1
+   },
+   {
+    "n": "Apio",
+    "t": "común",
+    "u": "atado",
+    "nivel": 1
+   },
+   {
+    "n": "Ajo",
+    "t": "común",
+    "u": "cabeza, libra",
+    "nivel": 1
+   },
+   {
+    "n": "Cidra o papa de pobre",
+    "t": "verde, blanca",
+    "u": "kilo, unidad",
+    "nivel": 1
+   },
+   {
+    "n": "Mazorca",
+    "t": "amarilla, blanca",
+    "u": "unidad, docena",
+    "nivel": 1
+   },
+   {
+    "n": "Arveja en vaina",
+    "t": "común",
+    "u": "kilo",
+    "nivel": 1
+   },
+   {
+    "n": "Fríjol en vaina",
+    "t": "cargamanto, otro",
+    "u": "kilo",
+    "nivel": 1
+   },
+   {
+    "n": "Haba en vaina",
+    "t": "común",
+    "u": "kilo",
+    "nivel": 1
+   },
+   {
+    "n": "Nabo",
+    "t": "común",
+    "u": "atado, kilo",
+    "nivel": 1
+   },
+   {
+    "n": "Champiñón y orellana",
+    "t": "champiñón, orellana",
+    "u": "libra",
+    "nivel": 2
+   }
+  ]
+ },
+ {
+  "id": "platano",
+  "n": "Plátano, yuca y papa",
+  "nivel": 1,
+  "p": [
+   {
+    "n": "Plátano",
+    "t": "dominico, dominico hartón, hartón, guayabo",
+    "u": "kilo, unidad, racimo",
+    "nivel": 1
+   },
+   {
+    "n": "Yuca",
+    "t": "chirosa, blanca, amarilla",
+    "u": "kilo, bulto",
+    "nivel": 1
+   },
+   {
+    "n": "Papa",
+    "t": "parda, capira, única, otra",
+    "u": "kilo, arroba, bulto",
+    "nivel": 1
+   },
+   {
+    "n": "Papa criolla",
+    "t": "amarilla",
+    "u": "kilo, libra",
+    "nivel": 1
+   },
+   {
+    "n": "Arracacha",
+    "t": "amarilla, blanca",
+    "u": "kilo",
+    "nivel": 1
+   },
+   {
+    "n": "Ñame",
+    "t": "espino, criollo",
+    "u": "kilo",
+    "nivel": 1
+   },
+   {
+    "n": "Ulluco",
+    "t": "común",
+    "u": "libra, kilo",
+    "nivel": 1
+   },
+   {
+    "n": "Batata",
+    "t": "morada, naranja, blanca",
+    "u": "kilo",
+    "nivel": 1
+   },
+   {
+    "n": "Mafafa o rascadera",
+    "t": "común",
+    "u": "kilo",
+    "nivel": 1
+   },
+   {
+    "n": "Sagú o achira",
+    "t": "raíz",
+    "u": "kilo",
+    "nivel": 1
+   }
+  ]
+ },
+ {
+  "id": "huevos",
+  "n": "Huevos",
+  "nivel": 2,
+  "p": [
+   {
+    "n": "Huevo de gallina",
+    "t": "rojo, blanco, de color; suelta en la finca, en galpón",
+    "u": "por 6, por 12, cubeta de 30",
+    "nivel": 2
+   },
+   {
+    "n": "Huevo de codorniz",
+    "t": "común",
+    "u": "por 12, por 24",
+    "nivel": 2
+   },
+   {
+    "n": "Huevo de pata",
+    "t": "común",
+    "u": "unidad, por 6",
+    "nivel": 2
+   }
+  ]
+ },
+ {
+  "id": "granos",
+  "n": "Granos",
+  "nivel": 1,
+  "p": [
+   {
+    "n": "Fríjol seco",
+    "t": "cargamanto rojo, cargamanto blanco, bola roja, calima, caraota",
+    "u": "libra, kilo, arroba",
+    "nivel": 1
+   },
+   {
+    "n": "Maíz seco",
+    "t": "amarillo, blanco, capio, pira",
+    "u": "libra, kilo, arroba",
+    "nivel": 1
+   },
+   {
+    "n": "Lenteja y garbanzo",
+    "t": "común",
+    "u": "libra, kilo",
+    "nivel": 1
+   },
+   {
+    "n": "Arveja seca",
+    "t": "verde, amarilla",
+    "u": "libra, kilo",
+    "nivel": 1
+   },
+   {
+    "n": "Maní con cáscara",
+    "t": "común",
+    "u": "libra, kilo",
+    "nivel": 1
+   },
+   {
+    "n": "Soya",
+    "t": "común",
+    "u": "kilo",
+    "nivel": 1
+   },
+   {
+    "n": "Cacao en grano seco",
+    "t": "criollo, otro",
+    "u": "kilo",
+    "nivel": 1
+   },
+   {
+    "n": "Quinua en grano",
+    "t": "común",
+    "u": "libra, kilo",
+    "nivel": 1
+   }
+  ]
+ },
+ {
+  "id": "hierbas",
+  "n": "Hierbas y flores",
+  "nivel": 1,
+  "p": [
+   {
+    "n": "Cilantro",
+    "t": "común, cimarrón",
+    "u": "atado",
+    "nivel": 1
+   },
+   {
+    "n": "Perejil",
+    "t": "liso, crespo",
+    "u": "atado",
+    "nivel": 1
+   },
+   {
+    "n": "Albahaca",
+    "t": "verde, morada",
+    "u": "atado",
+    "nivel": 1
+   },
+   {
+    "n": "Tomillo y laurel",
+    "t": "común",
+    "u": "atado",
+    "nivel": 1
+   },
+   {
+    "n": "Orégano",
+    "t": "común, orejón",
+    "u": "atado",
+    "nivel": 1
+   },
+   {
+    "n": "Romero",
+    "t": "común",
+    "u": "atado",
+    "nivel": 1
+   },
+   {
+    "n": "Hierbabuena y menta",
+    "t": "común",
+    "u": "atado",
+    "nivel": 1
+   },
+   {
+    "n": "Limoncillo",
+    "t": "común",
+    "u": "atado",
+    "nivel": 1
+   },
+   {
+    "n": "Manzanilla",
+    "t": "común",
+    "u": "atado",
+    "nivel": 1
+   },
+   {
+    "n": "Cidrón y toronjil",
+    "t": "común",
+    "u": "atado",
+    "nivel": 1
+   },
+   {
+    "n": "Sábila",
+    "t": "penca",
+    "u": "unidad",
+    "nivel": 1
+   },
+   {
+    "n": "Jengibre",
+    "t": "común",
+    "u": "libra, kilo",
+    "nivel": 1
+   },
+   {
+    "n": "Cúrcuma",
+    "t": "raíz",
+    "u": "libra, kilo",
+    "nivel": 1
+   },
+   {
+    "n": "Flores cortadas",
+    "t": "girasol, cartucho, heliconia, rosa, otra",
+    "u": "unidad, docena, ramo",
+    "nivel": 1
+   },
+   {
+    "n": "Plantas en matera",
+    "t": "aromática, ornamental, suculenta",
+    "u": "unidad",
+    "nivel": 2
+   }
+  ]
+ },
+ {
+  "id": "despensa",
+  "n": "Miel, panela y café",
+  "nivel": 2,
+  "p": [
+   {
+    "n": "Miel de abejas",
+    "t": "multifloral, de café, otra",
+    "u": "botella, medio kilo, kilo",
+    "nivel": 1
+   },
+   {
+    "n": "Polen y propóleo",
+    "t": "puro",
+    "u": "frasco",
+    "nivel": 1
+   },
+   {
+    "n": "Panela",
+    "t": "redonda, cuadrada, pulverizada",
+    "u": "unidad, libra, kilo",
+    "nivel": 2
+   },
+   {
+    "n": "Café",
+    "t": "pergamino seco, tostado en grano, molido",
+    "u": "libra, media libra",
+    "nivel": 2
+   },
+   {
+    "n": "Chocolate de mesa",
+    "t": "amargo, con panela",
+    "u": "libra, pastilla",
+    "nivel": 2
+   },
+   {
+    "n": "Mermelada",
+    "t": "mora, piña, guayaba, otra",
+    "u": "frasco",
+    "nivel": 2
+   },
+   {
+    "n": "Bocadillo y manjar",
+    "t": "guayaba, otro",
+    "u": "unidad, libra",
+    "nivel": 2
+   },
+   {
+    "n": "Arepas",
+    "t": "maíz blanco, maíz amarillo, choclo",
+    "u": "paquete",
+    "nivel": 2
+   },
+   {
+    "n": "Pulpa de fruta congelada",
+    "t": "mora, lulo, maracuyá, guanábana, otra",
+    "u": "bolsa",
+    "nivel": 3
+   },
+   {
+    "n": "Encurtidos y ají preparado",
+    "t": "común",
+    "u": "frasco",
+    "nivel": 2
+   },
+   {
+    "n": "Pan y amasijos",
+    "t": "pandebono, almojábana, pan de maíz, otro",
+    "u": "unidad, paquete",
+    "nivel": 2
+   }
+  ]
+ },
+ {
+  "id": "lacteos",
+  "n": "Leche y quesos",
+  "nivel": 3,
+  "p": [
+   {
+    "n": "Leche",
+    "t": "cruda, pasteurizada; de vaca, de cabra",
+    "u": "litro",
+    "nivel": 3
+   },
+   {
+    "n": "Queso",
+    "t": "campesino, cuajada, doble crema, quesillo, costeño, pera, madurado",
+    "u": "libra, kilo, unidad",
+    "nivel": 3
+   },
+   {
+    "n": "Yogur y kumis",
+    "t": "natural, con fruta",
+    "u": "vaso, litro",
+    "nivel": 3
+   },
+   {
+    "n": "Mantequilla",
+    "t": "con sal, sin sal",
+    "u": "libra",
+    "nivel": 3
+   },
+   {
+    "n": "Suero costeño",
+    "t": "común",
+    "u": "frasco",
+    "nivel": 3
+   },
+   {
+    "n": "Arequipe",
+    "t": "común",
+    "u": "frasco",
+    "nivel": 3
+   }
+  ]
+ },
+ {
+  "id": "carnes",
+  "n": "Carnes y pescado",
+  "nivel": 3,
+  "p": [
+   {
+    "n": "Res",
+    "t": "para asar, para sudar, molida, costilla, hueso, vísceras",
+    "u": "libra, kilo",
+    "nivel": 3
+   },
+   {
+    "n": "Cerdo",
+    "t": "lomo, pierna, costilla, tocino, chuleta",
+    "u": "libra, kilo",
+    "nivel": 3
+   },
+   {
+    "n": "Pollo",
+    "t": "entero, pechuga, pernil, alas, menudencias",
+    "u": "unidad, libra, kilo",
+    "nivel": 3
+   },
+   {
+    "n": "Gallina",
+    "t": "criolla, de galpón",
+    "u": "unidad, media",
+    "nivel": 3
+   },
+   {
+    "n": "Cordero y cabra",
+    "t": "pierna, costilla, otra",
+    "u": "kilo",
+    "nivel": 3
+   },
+   {
+    "n": "Conejo",
+    "t": "entero",
+    "u": "unidad, kilo",
+    "nivel": 3
+   },
+   {
+    "n": "Pato y pavo",
+    "t": "entero",
+    "u": "unidad, kilo",
+    "nivel": 3
+   },
+   {
+    "n": "Trucha",
+    "t": "entera, abierta, filete",
+    "u": "kilo, unidad",
+    "nivel": 3
+   },
+   {
+    "n": "Tilapia y cachama",
+    "t": "entera, filete",
+    "u": "kilo, unidad",
+    "nivel": 3
+   },
+   {
+    "n": "Embutidos",
+    "t": "chorizo, longaniza, morcilla",
+    "u": "paquete, libra",
+    "nivel": 3
+   }
+  ]
+ }
+]

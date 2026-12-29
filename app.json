@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "app",
-    "slug": "app",
+    "name": "Red Campo-Ciudad",
+    "slug": "red-campo-ciudad",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -10,16 +10,54 @@
       "supportsTablet": true
     },
     "android": {
+      "package": "co.redcampociudad.app",
+      "versionCode": 1,
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#1746C9",
         "foregroundImage": "./assets/android-icon-foreground.png",
-        "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO"
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png"
-    }
+    },
+    "plugins": [
+      "expo-router",
+      "expo-sqlite",
+      "expo-font",
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Para tomar la foto de tu cosecha.",
+          "microphonePermission": false
+        }
+      ],
+      "expo-secure-store",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Para marcar dónde queda la finca y, si quieres, compartir por dónde vas en el viaje.",
+          "locationAlwaysAndWhenInUsePermission": false,
+          "locationAlwaysPermission": false,
+          "motionUsagePermission": false,
+          "isAndroidForegroundServiceEnabled": true
+        }
+      ],
+      "expo-sharing",
+      "expo-nearby-connections",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/aviso.png",
+          "color": "#1746C9",
+          "enableRemoteNotifications": false
+        }
+      ]
+    ],
+    "scheme": "redcampociudad"
   }
 }

@@ -1,0 +1,23 @@
+import { View } from 'react-native';
+import { Pantalla, T } from '../ui.tsx';
+
+/** Quién responde por los datos y dónde escribirle. FALTA llenarlo antes de usar la app con gente: la ley lo pide. */
+const RESPONSABLE = '';
+
+// Borrador sin revisar por abogado. Si cambia lo que se guarda o quién lo ve, se sube CONDICIONES en nueva.tsx.
+const PUNTOS: [string, string][] = [
+  ['Qué guardamos', 'Tu nombre, tu celular, dónde recibes, dónde queda la finca, tus pedidos, si ya se pagaron y las fotos que tomas. No guardamos plata, claves ni cuentas de banco.'],
+  ['Para qué', 'Solo para vender, llevar, entregar y arreglar problemas. No los vendemos ni ponemos publicidad.'],
+  ['Quién los ve', 'Tu celular y tu dirección, solo quienes participan en tu pedido y hasta que todo quede pagado. El promotor ve nombres, celulares y pagos para ayudar. El nombre de la finca y el de quien lleva los ven todos.'],
+  ['Tu ubicación', 'El transportador escoge si comparte por dónde va, y para al terminar: la ven quienes esperan ese viaje y el promotor. Dónde queda la finca lo ven quien lleva la carga y el promotor.'],
+  ['Si le pasas datos a un vecino', 'Van cerrados: el vecino los lleva, pero no los puede leer.'],
+  ['Puedes borrarlos', 'En el inicio, «Borrar una cuenta». Quedan las cuentas de los viajes sin tu nombre. Las copias del servidor pueden tardar hasta 30 días en desaparecer.'],
+  ['Puedes decir que no', 'Pide ver, corregir o borrar lo tuyo cuando quieras. Dar el celular es opcional.'],
+];
+
+export default function Privacidad() {
+  return <Pantalla titulo="Qué hacemos con tus datos" volver="Atrás">
+    {PUNTOS.map(([t, d]) => <View key={t}><T t={18} p={700}>{t}</T><T>{d}</T></View>)}
+    {RESPONSABLE ? <View><T t={18} p={700}>Quién responde</T><T>{RESPONSABLE}</T></View> : null}
+  </Pantalla>;
+}
