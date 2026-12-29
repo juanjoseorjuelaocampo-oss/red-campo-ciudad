@@ -125,4 +125,8 @@ Cada cosa que pasa se guarda como un **hecho** (pidió, recogió, pagó). El est
 
 ## Licencia
 
-Puedes ver el código, copiarlo y cambiarlo **para proponer mejoras a este proyecto**. Todavía no tiene una licencia abierta: para cualquier otro uso, pregunta primero. Lo hecho por otros (créditos de arriba y dependencias) conserva su propia licencia.
+© 2026 juanjoseorjuelaocampo-oss y quienes han ayudado. Licencia [AGPL, versión 3](LICENSE).
+
+Puedes usarlo, cambiarlo y llevarlo a tu región, también para ganar plata. A cambio, si lo repartes o lo ofreces por internet con cambios, tienes que compartir ese código con quienes lo usan, con esta misma licencia. Este resumen no reemplaza el texto de la licencia.
+
+Lo hecho por otros (créditos de arriba y dependencias) conserva su propia licencia.
