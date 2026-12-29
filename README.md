@@ -55,7 +55,7 @@ Los pedidos cierran dos días antes, a las 6 p. m. La plata va directo de una pe
 
 ## Descargar
 
-El instalador para Android está en [Releases](../../releases). Es una versión **de prueba**: funciona en un solo celular, no se conecta con otros y está firmada con una clave de prueba.
+El instalador para Android está en [Releases](../../releases). La versión 1.0.0 conecta los celulares entre sí. Para crear una cuenta hace falta un código de invitación, que da el promotor.
 
 ## Probarla en tu PC
 
@@ -81,7 +81,7 @@ Esto apenas empieza y solo no se hace grande. No hace falta saber programar.
 | Si tú… | Puedes ayudar con |
 |---|---|
 | **Programas** | Probar en celulares, arreglar errores, la versión para iPhone |
-| **Sabes de servidores** | Ponerlo en internet con poco costo, copias de seguridad, seguridad |
+| **Sabes de servidores** | Copias de seguridad, seguridad y poco costo |
 | **Diseñas** | Que lo use sin ayuda alguien que casi no usa el celular |
 | **Tienes una finca o conoces el campo** | Decir qué falta, qué sobra y cómo se vende de verdad |
 | **Llevas carga** | Contar cuánto cuesta un viaje y qué cabe en cada carro |

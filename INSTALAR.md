@@ -3,6 +3,8 @@
 La app está hecha y el instalador se arma, pero solo se ha probado en el navegador de un PC. Esto es lo que sigue, en orden. Los pasos 1 a 3 piden cuentas o claves: los hace quien administra el proyecto.
 
 ## 1. Poner el servidor en internet
+**Hecho el 29 de diciembre de 2026.** Los códigos de invitación están en `instalador/codigos-de-invitacion.txt`, solo en el PC de quien administra: no se suben a GitHub. Para publicar un cambio del servidor basta `npx wrangler deploy`, y va **antes** que la app nueva. Para empezar de cero:
+
 Hace falta una cuenta de Cloudflare. En la carpeta `servidor`:
 
 ```powershell
@@ -35,9 +37,9 @@ Sin esto la app funciona igual, pero el botón de Google no sale. En [Google Clo
 El código de invitación se sigue pidiendo la primera vez.
 
 ## 3. El instalador para Android
-Ya hay uno: `instalador/red-campo-ciudad-prueba.apk` (28 de diciembre). **Va sin servidor:** sirve para probar en un celular, no conecta varios.
+El que se conecta es `instalador/red-campo-ciudad.apk`. Los otros van sin servidor y no conectan celulares.
 
-Cuando el servidor esté en internet hay que armar otro con su dirección. En Git Bash, en la carpeta `app`:
+Para armar otro, con la dirección del servidor. En Git Bash, en la carpeta `app`:
 
 ```
 EXPO_PUBLIC_SERVIDOR=https://... bash herramientas/armar-apk.sh
@@ -45,7 +47,7 @@ EXPO_PUBLIC_SERVIDOR=https://... bash herramientas/armar-apk.sh
 
 También se puede con Expo (`npx eas-cli build --platform android --profile prueba`), que pide una cuenta.
 
-Está firmado con una clave de prueba que conoce todo el mundo: sirve para probar, no para repartirlo ni para la tienda. Antes de darlo a la gente hay que crear una clave propia y guardarla bien.
+Va firmado con la clave propia, que está fuera del proyecto: en la carpeta `.red-campo-ciudad` del usuario del PC y en una USB. Son dos archivos, `firma.jks` y `clave.txt`. **Si se pierden no se puede actualizar la app; si alguien los copia, puede hacer una falsa.** Nunca van a GitHub. En un PC sin la clave, el instalador sale con la de prueba y otro nombre: no sirve para repartir.
 
 ## 4. Probar con dos celulares Android
 - [ ] Crear una finca en uno y un comprador en el otro; hacer un viaje completo.
