@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { recordatorios } from './recordatorios.ts';
+import { avisoDeViaje, diasQueEspero, esNuevo, recordatorios } from './recordatorios.ts';
 import { calcular, corte, type Datos, type Hecho } from './reglas.ts';
 
 const S = '2027-01-09', ANTES = corte(S) - 3600000;
@@ -17,4 +17,15 @@ test('a cada quien se le recuerda lo suyo, y nada que ya pasó', () => {
   assert.deepEqual(de('luis').length, 1);
   assert.deepEqual(de('julian').map((x) => x[0]), ['01-07T18:05', '01-09T05:00']);
   assert.deepEqual([de('beto'), de('ana', Date.parse(`${S}T08:00:00-05:00`))], [[], []]);
+  assert.deepEqual(['ana', 'rosa', 'luis', 'julian', 'beto'].map((x) => diasQueEspero(estado, [x], ANTES).length), [1, 1, 0, 0, 0]);
+  assert.deepEqual(diasQueEspero(estado, ['ana'], ANTES + 7 * 86400000), []);
+});
+
+test('del viaje se avisa por pasos, no a cada kilómetro', () => {
+  const paso = (v: object) => avisoDeViaje({ ts: 0, ...v })?.paso;
+  assert.deepEqual([paso({ km: 12 }), paso({ km: 11 }), paso({ km: 5 }), paso({ km: 0 })], ['viene', 'viene', 'cerca', 'cerca']);
+  assert.deepEqual([paso({ faltan: 4 }), paso({ faltan: 2 }), paso({ faltan: 1 })], ['camino', 'camino', 'sigue']);
+  assert.deepEqual([esNuevo('viene', null), esNuevo('cerca', 'viene'), esNuevo('viene', 'cerca'), esNuevo('cerca', 'cerca'), esNuevo('camino', 'cerca')], [true, true, false, false, true]);
+  // El promotor ve el punto pero no espera nada.
+  assert.equal(paso({ lugar: { lat: 3.9, lon: -76.3 } }), undefined);
 });

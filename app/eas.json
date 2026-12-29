@@ -9,7 +9,8 @@
         "buildType": "apk"
       },
       "env": {
-        "EXPO_PUBLIC_SERVIDOR": ""
+        "EXPO_PUBLIC_SERVIDOR": "",
+        "EXPO_PUBLIC_GOOGLE": ""
       }
     },
     "tienda": {
@@ -17,7 +18,8 @@
         "buildType": "app-bundle"
       },
       "env": {
-        "EXPO_PUBLIC_SERVIDOR": ""
+        "EXPO_PUBLIC_SERVIDOR": "",
+        "EXPO_PUBLIC_GOOGLE": ""
       }
     }
   }

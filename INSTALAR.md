@@ -23,6 +23,17 @@ Los dos códigos: largos (20 letras o más), distintos y que nadie adivine. **Nu
 ## 2. Decirle a la app dónde está
 En `app/eas.json`, poner esa dirección en los dos `EXPO_PUBLIC_SERVIDOR`, así: `https://...workers.dev`, sin barra al final. **Si queda vacío, la app instalada funciona sola y no se conecta con nadie.**
 
+## 2b. Entrar con Google (opcional, gratis)
+Sin esto la app funciona igual, pero el botón de Google no sale. En [Google Cloud](https://console.cloud.google.com/auth/clients), con la cuenta de quien administra:
+
+1. Crear un proyecto y llenar la pantalla de permiso (nombre de la app y correo).
+2. Crear un cliente **Web**. Copiar su número (`...apps.googleusercontent.com`).
+3. Crear un cliente **Android**: paquete `co.redcampociudad.app` y la huella SHA-1 de la clave con que se firma el instalador. Si cambia la clave, hace falta otro cliente Android.
+4. En `servidor`: `npx wrangler secret put GOOGLE_CLIENTE` y pegar el número **Web**.
+5. Al armar el instalador, sumar `EXPO_PUBLIC_GOOGLE=` con ese mismo número, junto a `EXPO_PUBLIC_SERVIDOR`.
+
+El código de invitación se sigue pidiendo la primera vez.
+
 ## 3. El instalador para Android
 Ya hay uno: `instalador/red-campo-ciudad-prueba.apk` (28 de diciembre). **Va sin servidor:** sirve para probar en un celular, no conecta varios.
 

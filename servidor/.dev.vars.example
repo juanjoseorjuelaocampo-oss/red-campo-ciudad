@@ -3,3 +3,5 @@ INVITACION=codigo-de-prueba
 # Solo en el PC: permite cerrar los pedidos sin esperar al jueves.
 PRUEBA=si
 INVITACION_PROMOTOR=promotor-de-prueba
+# Para entrar con Google: el número de cliente "Web" de Google Cloud, el mismo EXPO_PUBLIC_GOOGLE de la app. Vacío, no se puede.
+GOOGLE_CLIENTE=

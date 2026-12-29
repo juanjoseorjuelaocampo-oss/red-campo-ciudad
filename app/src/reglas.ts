@@ -46,7 +46,7 @@ export type Item = Renglon & { finca: string; nombre: string; medida: string; pr
     no?: string[] } };
 export type Pago = 'falta' | 'dicho' | 'llego' | 'no llego';
 export type Pedido = {
-  id: string; salida: string; comprador: string; direccion: string; codigo: string; nuevo: boolean; items: Item[];
+  id: string; salida: string; comprador: string; direccion: string; lugar?: Lugar; codigo: string; nuevo: boolean; items: Item[];
   estado: 'pedido' | 'cancelado' | 'entregado' | 'recibido'; envio: Pago; pagos: Record<string, Pago>;
   /** Lo que cada finca confirmó que le llegó. */
   pagado: Record<string, number>;
@@ -74,11 +74,13 @@ export type Datos =
   | ({ tipo: 'oferta' } & Omit<Oferta, 'finca' | 'parada'>)
   | { tipo: 'parar'; oferta: string; motivo: string }
   | { tipo: 'seguir'; oferta: string }
-  | { tipo: 'pedido'; salida: string; direccion: string; codigo: string; items: Renglon[] }
+  | { tipo: 'pedido'; salida: string; direccion: string; lugar?: Lugar; codigo: string; items: Renglon[] }
   | { tipo: 'cancelar'; pedido: string }
   | { tipo: 'cerrar'; salida: string }
   /** Suma un papel a una cuenta que ya existe. `nombre`: el de la finca, o el de la persona si la cuenta nació como finca. */
   | { tipo: 'papel'; rol: Rol; nombre?: string; condiciones: number }
+  /** Cambia los datos de quien lo manda. `finca`: solo si su nombre va aparte del de la persona. */
+  | { tipo: 'perfil'; nombre: string; celular: string; finca?: string }
   | ({ tipo: 'ubicar' } & Lugar)
   /** El recorrido que grabó el transportador, para las veredas que no salen en el mapa. */
   | { tipo: 'camino'; salida: string; puntos: string }
@@ -182,6 +184,15 @@ export const semana = (salida: string) => fecha(Date.parse(salida) + (6 - diaSem
 export const fincasDe = (e: Estado, salida: string) => [...new Set(pedidosDe(e, salida).flatMap((p) => p.items.filter((i) => i.estado !== 'parado').map((i) => i.finca)))];
 export const quedan = (e: Estado, oferta: string, salida: string) =>
   e.ofertas[oferta]?.parada ? 0 : (e.ofertas[oferta]?.cantidad ?? 0) - Object.values(e.pedidos).filter((p) => p.estado !== 'cancelado' && semana(p.salida) === semana(salida)).flatMap((p) => p.items).filter((i) => i.oferta === oferta).reduce((s, i) => s + i.cantidad, 0);
+/** Lo que el comprador debe leer antes de pedir: permiso, frío o sacrificio. Con esto no se agrega sin abrir el producto. */
+export const conAviso = (o: Oferta) => o.permiso !== undefined || !!o.frio || !!o.sacrificio;
+/** Si ese comprador puede pedir ese producto para ese día. */
+export const sePuede = (e: Estado, o: Oferta, comprador: string, salida: string) => o.finca !== comprador && entrega(e, o.finca, salida) && enFecha(o, salida) && quedan(e, o.id, salida) > 0;
+/** Lo de un pedido anterior que se puede volver a pedir para otro día, sin pasar de lo que queda. */
+export const repetir = (e: Estado, p: Pedido, salida: string): Renglon[] => p.items.flatMap(({ oferta, cantidad }) => {
+  const o = e.ofertas[oferta];
+  return o && sePuede(e, o, p.comprador, salida) && !conAviso(o) ? [{ oferta, cantidad: Math.min(cantidad, quedan(e, oferta, salida)) }] : [];
+});
 const malas = (i: Item) => (i.reclamo && i.reclamo.causa !== 'comprador' ? i.reclamo.cantidad : 0);
 export const totalFinca = (p: Pedido, finca: string) => p.items.filter((i) => i.finca === finca && i.estado === 'bien').reduce((s, i) => s + i.precio * (i.cantidad - malas(i)), 0);
 /** Lo que le falta recibir a la finca de ese comprador. */
@@ -219,7 +230,8 @@ export function tachar(hechos: Hecho[], id: string) {
     switch (d.tipo) {
       case 'ubicar': case 'camino': return [];
       case 'papel': return [d.nombre ? { ...h, datos: { ...d, nombre: BORRADA } } : h];
-      case 'pedido': return [{ ...h, datos: { ...d, direccion: 'Borrada', codigo: '' } }];
+      case 'perfil': return [{ ...h, datos: { ...d, nombre: BORRADA, celular: '', ...(d.finca && { finca: BORRADA }) } }];
+      case 'pedido': { const { lugar, ...r } = d; return [{ ...h, datos: { ...r, direccion: 'Borrada', codigo: '' } }]; }
       case 'oferta': { const { foto, ...r } = d; return [{ ...h, datos: r }]; }
       case 'recibir': return [{ ...h, datos: { ...d, malos: d.malos.map(({ foto, ...m }) => m) } }];
       case 'reclamar': { const { foto, ...m } = d.malo; return [{ ...h, datos: { ...d, malo: m } }]; }
@@ -241,6 +253,7 @@ export const alertas = (e: Estado, comprador: string, ahora: number) =>
   }));
 
 function exige(ok: unknown, mensaje: string): asserts ok { if (!ok) throw new Error(mensaje); }
+function enColombia(l: Lugar) { exige(l.lat > -4.5 && l.lat < 13.5 && l.lon > -82 && l.lon < -66.5, 'Ese lugar no queda en Colombia.'); }
 const entero = (n: unknown): n is number => typeof n === 'number' && Number.isSafeInteger(n) && n > 0;
 
 /** Aplica un hecho. Si no se puede, lanza un error escrito para la persona y no cambia nada. */
@@ -308,6 +321,7 @@ export function aplicar(e: Estado, { id, ts, autor, datos: d }: Hecho) {
       exige(salidasAbiertas(e, ts).includes(d.salida), 'Todavía no se reciben pedidos para ese día.');
       exige(!cuentas(e, d.salida).lleno, 'Ese viaje ya se llenó. Escoge otro día.');
       exige(d.direccion.trim(), 'Escribe dónde recibes.');
+      if (d.lugar) enColombia(d.lugar);
       exige(d.items.length, 'Escoge al menos un producto.');
       exige(new Set(d.items.map((i) => i.oferta)).size === d.items.length, 'Hay un producto repetido.');
       const items = d.items.map(({ oferta, cantidad }): Item => {
@@ -321,7 +335,7 @@ export function aplicar(e: Estado, { id, ts, autor, datos: d }: Hecho) {
       });
       salidaDe(d.salida);
       e.pedidos[id] = {
-        id, salida: d.salida, comprador: autor, direccion: d.direccion.trim(), codigo: d.codigo, items, estado: 'pedido', envio: 'falta', pagado: {}, dicho: {},
+        id, salida: d.salida, comprador: autor, direccion: d.direccion.trim(), ...(d.lugar && { lugar: d.lugar }), codigo: d.codigo, items, estado: 'pedido', envio: 'falta', pagado: {}, dicho: {},
         nuevo: !Object.values(e.pedidos).some((p) => p.comprador === autor && (p.estado === 'entregado' || p.estado === 'recibido')),
         pagos: Object.fromEntries(items.map((i) => [i.finca, 'falta' as Pago])),
       };
@@ -391,9 +405,17 @@ export function aplicar(e: Estado, { id, ts, autor, datos: d }: Hecho) {
       yo.roles.push(d.rol);
       return;
     }
+    case 'perfil': {
+      const nombre = d.nombre.trim(), finca = d.finca?.trim();
+      exige(nombre, 'Escribe el nombre.');
+      exige(yo.finca ? finca : finca === undefined, 'Escribe el nombre de la finca.');
+      yo.nombre = nombre; yo.celular = d.celular;
+      if (finca) yo.finca = finca;
+      return;
+    }
     case 'ubicar': {
       soy('campesino');
-      exige(d.lat > -4.5 && d.lat < 13.5 && d.lon > -82 && d.lon < -66.5, 'Ese lugar no queda en Colombia.');
+      enColombia(d);
       yo.lugar = { lat: d.lat, lon: d.lon };
       return;
     }
@@ -484,7 +506,7 @@ export function aplicar(e: Estado, { id, ts, autor, datos: d }: Hecho) {
         delete e.caminos[s.id];
         if (!pedidosDe(e, s.id).length) { delete s.transportador; delete s.valor; delete s.km; delete s.cupo; }
       }
-      for (const p of Object.values(e.pedidos)) if (p.comprador === autor) { p.direccion = 'Borrada'; p.codigo = ''; for (const i of p.items) delete i.reclamo?.foto; }
+      for (const p of Object.values(e.pedidos)) if (p.comprador === autor) { p.direccion = 'Borrada'; delete p.lugar; p.codigo = ''; for (const i of p.items) delete i.reclamo?.foto; }
       return;
     }
     case 'pagar': {

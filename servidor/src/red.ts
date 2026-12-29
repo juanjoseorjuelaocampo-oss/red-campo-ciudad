@@ -2,8 +2,8 @@
 // Las reglas del viaje son las mismas de la app.
 import { aplicar, calcular, cuentas, distancia, estaCerrada, fincasDe, hoy, noVa, pedidosDe, porCerrar, tachar, terminado, vacio, type Causa, type Datos, type Hecho, type Lugar, type Pedido } from '../../app/src/reglas.ts';
 
-/** `invitado`: trajo un código para entrar. `promotor`: trajo el del promotor, que es otro. */
-export type Llave = { id: string; hash: string; invitado: boolean; promotor?: boolean };
+/** `invitado`: trajo un código para entrar. `promotor`: trajo el del promotor, que es otro. `google`: la marca de su cuenta de Google. */
+export type Llave = { id: string; hash: string; invitado: boolean; promotor?: boolean; google?: string };
 export type Entrante = { id: string; autor: string; datos: unknown };
 export class SinPermiso extends Error {}
 /** Por dónde va un viaje. Solo se guarda lo último, y se borra al terminar. */
@@ -23,6 +23,7 @@ const ROLES = ['comprador', 'campesino', 'transportador', 'promotor'] as const;
 const rol = (x: unknown) => { const r = ROLES.find((y) => y === x); if (!r) throw new Error('Dato inválido.'); return r; };
 /** Cinco decimales es cerca de un metro: más no sirve y sí gasta datos. */
 const grados = (x: unknown) => { if (typeof x !== 'number' || !Number.isFinite(x)) throw new Error('Dato inválido.'); return Math.round(x * 1e5) / 1e5; };
+const punto = (x: unknown): Lugar => { const l = x as Record<string, unknown> | null; return { lat: grados(l?.lat), lon: grados(l?.lon) }; };
 const fecha = (x: unknown) => {
   const s = texto(x, 10), d = new Date(`${s}T00:00:00Z`);
   if (!/^\d{4}-\d\d-\d\d$/.test(s) || Number.isNaN(d.getTime())) throw new Error('Esa fecha no es válida.');
@@ -36,6 +37,7 @@ export function limpiar(x: unknown): Datos {
   switch (d.tipo) {
     case 'persona': return { tipo: 'persona', nombre: texto(d.nombre, 40), celular: texto(d.celular, 15), rol: rol(d.rol), condiciones: numero(d.condiciones) };
     case 'papel': return { tipo: 'papel', rol: rol(d.rol), ...(d.nombre !== undefined && { nombre: texto(d.nombre, 40) }), condiciones: numero(d.condiciones) };
+    case 'perfil': return { tipo: 'perfil', nombre: texto(d.nombre, 40), celular: texto(d.celular, 15), ...(d.finca !== undefined && { finca: texto(d.finca, 40) }) };
     case 'ubicar': return { tipo: 'ubicar', lat: grados(d.lat), lon: grados(d.lon) };
     case 'camino': return { tipo: 'camino', salida: fecha(d.salida), puntos: texto(d.puntos, 3000) };
     case 'oferta': return {
@@ -48,6 +50,7 @@ export function limpiar(x: unknown): Datos {
       const codigo = texto(d.codigo, 4);
       if (!/^\d{4}$/.test(codigo)) throw new Error('Dato inválido.');
       return { tipo: 'pedido', salida: fecha(d.salida), direccion: texto(d.direccion, 120), codigo,
+        ...(d.lugar !== undefined && { lugar: punto(d.lugar) }),
         items: lista(d.items, (i) => { const r = i as Record<string, unknown> | null; return { oferta: id(r?.oferta), cantidad: numero(r?.cantidad) }; }) };
     }
     case 'parar': return { tipo: 'parar', oferta: id(d.oferta), motivo: texto(d.motivo, 40) };
@@ -154,11 +157,11 @@ export class Red {
   }
   /** El día del viaje o el siguiente, y todavía queda algo por entregar. */
   enCamino(salida: string, ahora: number) {
-    return (salida === hoy(ahora) || salida === hoy(ahora - 86400000)) && estaCerrada(this.estado, salida, ahora) && !noVa(this.estado, salida, ahora) && cuentas(this.estado, salida).sale && pedidosDe(this.estado, salida).some((p) => p.estado === 'pedido');
+    return !!this.estado.salidas[salida]?.transportador && (salida === hoy(ahora) || salida === hoy(ahora - 86400000)) && estaCerrada(this.estado, salida, ahora) && !noVa(this.estado, salida, ahora) && cuentas(this.estado, salida).sale && pedidosDe(this.estado, salida).some((p) => p.estado === 'pedido');
   }
   /**
-   * El comprador ve el punto solo cuando ya se recogió en todas las fincas: antes, el punto diría dónde quedan.
-   * La finca solo sabe a cuántos kilómetros viene.
+   * El comprador ve el punto solo cuando ya se recogió en todas las fincas, y no mientras el carro está en la casa que marcó otro: el punto diría dónde quedan.
+   * La finca sabe a cuántos kilómetros viene. Ve el punto cuando ya está cerca de ella y lejos de las demás, si todas están marcadas: así tampoco dice dónde quedan.
    */
   viene(personas: string[], voy: Voy[], ahora: number): Record<string, Viene> {
     const yo = new Set(personas), e = this.estado, r: Record<string, Viene> = {};
@@ -166,9 +169,15 @@ export class Red {
       if (!this.enCamino(salida, ahora)) continue;
       const pendientes = pedidosDe(e, salida).filter((p) => p.estado === 'pedido'), faltan = fincasDe(e, salida).filter((f) => !e.salidas[salida].recogidas.includes(f)), aqui = { lat, lon };
       const mio = pendientes.some((p) => yo.has(p.comprador)), finca = faltan.find((f) => yo.has(f) && e.personas[f]?.lugar);
-      if (personas.some((p) => e.personas[p]?.roles.includes('promotor'))) r[salida] = { ts, lugar: aqui };
-      else if (mio && !faltan.length) r[salida] = { ts, lugar: aqui, faltan: pendientes.length };
-      else if (finca) r[salida] = { ts, km: Math.round(distancia(aqui, e.personas[finca].lugar!)) };
+      if (mio && !faltan.length) {
+        const ajena = pedidosDe(e, salida).some((p) => !yo.has(p.comprador) && p.lugar && distancia(aqui, p.lugar) < 0.3);
+        r[salida] = { ts, faltan: pendientes.length, ...(!ajena && { lugar: aqui }) };
+      }
+      else if (finca) {
+        const km = distancia(aqui, e.personas[finca].lugar!), otra = fincasDe(e, salida).some((f) => { const l = e.personas[f]?.lugar; return f !== finca && (!l || distancia(aqui, l) < 1); });
+        r[salida] = { ts, km: Math.round(km), ...(km <= 5 && !otra && { lugar: aqui }) };
+      }
+      if (personas.some((p) => e.personas[p]?.roles.includes('promotor'))) r[salida] = { ...(r[salida] ?? { ts }), lugar: aqui };
     }
     return r;
   }
@@ -200,16 +209,21 @@ export class Red {
     // Quien soltó un viaje sigue viendo los pagos de esos envíos: así sabe cuándo ya no debe nada.
     const deEnvio = (p: string) => salidas[pedidos[p].salida]?.antes?.some((x) => yo.has(x));
     const delViaje = (p: string) => misViajes.has(pedidos[p].salida);
+    const conoce = (x: string) => promotor || conocidos.has(x), veNombre = (x: string) => conoce(x) || this.estado.personas[x].roles.some((r) => r !== 'comprador'), veCelular = (x: string) => promotor || telefono.has(x);
+    // Fincas que dijeron su propio nombre solo para comprar: el de la finca es público, el suyo no.
+    const reservados = new Set(this.hechos.flatMap(({ autor, datos: d }) => (d.tipo === 'papel' && d.rol === 'comprador' && d.nombre ? [autor] : [])));
     return this.hechos.flatMap((h): Hecho[] => {
       const d = h.datos;
       switch (d.tipo) {
-        case 'persona': return [{ ...h, datos: { ...d, nombre: this.estado.personas[h.id].roles.some((r) => r !== 'comprador') || promotor || conocidos.has(h.id) ? d.nombre : 'Comprador', celular: promotor || telefono.has(h.id) ? d.celular : '' } }];
+        case 'persona': return [{ ...h, datos: { ...d, nombre: veNombre(h.id) ? d.nombre : 'Comprador', celular: veCelular(h.id) ? d.celular : '' } }];
+        // Con `finca`, el nombre pudo decirse en `papel` y sigue la regla de allá; sin ella, es el mismo de `persona`.
+        case 'perfil': return [{ ...h, datos: { ...d, nombre: (d.finca !== undefined && reservados.has(h.autor) ? conoce : veNombre)(h.autor) ? d.nombre : 'Comprador', celular: veCelular(h.autor) ? d.celular : '' } }];
         // El nombre de una persona que nació como finca tampoco se le muestra a cualquiera.
         case 'papel': return [d.rol !== 'comprador' || promotor || conocidos.has(h.autor) || !d.nombre ? h : { ...h, datos: { ...d, nombre: 'Comprador' } }];
         case 'ubicar': case 'camino': return lleva || yo.has(h.autor) ? [h] : [];
         // Los kilómetros dirían qué tan lejos queda la finca.
         case 'tomar': { const { km, ...resto } = d; return [lleva || km === undefined ? h : { ...h, datos: resto }]; }
-        case 'pedido': return [vivos.has(h.id) ? h : { ...h, datos: { ...d, direccion: 'Reservada', codigo: '' } }];
+        case 'pedido': { const { lugar, ...resto } = d; return [vivos.has(h.id) ? h : { ...h, datos: { ...resto, direccion: 'Reservada', codigo: '' } }]; }
         case 'entregar': return promotor || cerca.has(d.pedido) || delViaje(d.pedido) ? [vivos.has(d.pedido) ? h : { ...h, datos: { ...d, codigo: '' } }] : [];
         case 'recibir': return promotor || cerca.has(d.pedido) ? [h] : delViaje(d.pedido) ? [{ ...h, datos: { ...d, malos: d.malos.map(({ foto, ...m }) => m) } }] : [];
         case 'reclamar': { const { foto, ...m } = d.malo; return promotor || cerca.has(d.pedido) ? [h] : delViaje(d.pedido) ? [{ ...h, datos: { ...d, malo: m } }] : []; }

@@ -1,8 +1,8 @@
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { useDatos } from '../datos.tsx';
-import { Boton, Campo, Fichas, Pantalla } from '../ui.tsx';
-import { INICIO } from './index.tsx';
+import { Boton, Campo, Cuadros, Pantalla } from '../ui.tsx';
+import { INICIO, PAPEL } from './index.tsx';
 import { CONDICIONES, Condiciones, ROLES } from './nueva.tsx';
 
 /** Suma un papel a una cuenta de este celular. No necesita señal. */
@@ -20,13 +20,13 @@ export default function Papel() {
   const pide = rol === 'campesino' ? 'Nombre de la finca' : p.roles.includes('campesino') && !p.finca ? 'Tu nombre' : undefined;
   if (!lee) return (
     <Pantalla titulo="¿Qué más quieres hacer?" volver="Atrás" pie={<Boton apagado={!!pide && !nombre.trim()} onPress={() => setLee(true)}>Continuar</Boton>}>
-      <Fichas titulo="Quiero" opciones={faltan} valor={quiere} onCambio={(v) => { setQuiere(v); setNombre(''); }} />
+      <Cuadros titulo="Quiero" opciones={faltan.map((k) => [PAPEL[ROLES[k]], k])} valor={quiere} onCambio={(v) => { setQuiere(v); setNombre(''); }} />
       {pide ? <Campo titulo={pide} value={nombre} onChangeText={setNombre} maxLength={40} /> : null}
     </Pantalla>
   );
   const sumar = async () => {
     setCreando(true);
-    if (await hacer({ tipo: 'papel', rol, ...(pide && { nombre }), condiciones: CONDICIONES }, id)) { entrar(id, rol); router.replace(INICIO[rol]); } else setCreando(false);
+    if (await hacer({ tipo: 'papel', rol, ...(pide && { nombre }), condiciones: CONDICIONES }, id)) { entrar(id, rol); router.dismissTo('/'); router.push(INICIO[rol]); } else setCreando(false);
   };
   return <Condiciones rol={rol} ocupado={creando} onAceptar={sumar} onAtras={() => setLee(false)} />;
 }

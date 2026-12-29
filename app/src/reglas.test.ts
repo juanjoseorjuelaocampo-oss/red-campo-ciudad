@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { DANINO, danos, debe, devuelve, noVa, ofrecido, porCerrar, alcanza, alertas, calcular, corte, costo, cuentas, envio, minimo, nombreFinca, pedidosDe, proximos, quedan, salidaAbierta, salidasAbiertas, semanaEn, sugerido, totalFinca, totalProducto, vacio, type Causa, type Datos, type Hecho, type Malo } from './reglas.ts';
+import { DANINO, danos, debe, devuelve, noVa, ofrecido, porCerrar, alcanza, alertas, calcular, corte, costo, cuentas, envio, minimo, nombreFinca, pedidosDe, proximos, quedan, repetir, salidaAbierta, salidasAbiertas, semanaEn, sugerido, tachar, totalFinca, totalProducto, vacio, type Causa, type Datos, type Hecho, type Malo } from './reglas.ts';
 
 const S = '2027-01-09', ABIERTO = corte(S) - 1000 * 60 * 60, CERRADO = corte(S) + 1000;
 function libreta() {
@@ -48,6 +48,20 @@ test('no se vende más de lo que hay, y cancelar lo devuelve', () => {
   assert.equal(quedan(l.estado(), 'platano', S), 6);
   assert.ok(l.intenta('ana', pedido([['platano', -1]])));
   assert.ok(l.intenta('ana', pedido([['platano', 1.5]])));
+});
+
+test('repetir trae solo lo que hay, sin pasar de lo que queda ni saltarse un aviso', () => {
+  const l = libreta(), OTRA = '2027-01-16';
+  l.persona('rosa', 'campesino'); l.persona('ana', 'comprador'); l.persona('luz', 'comprador');
+  for (const o of ['platano', 'yuca', 'lulo', 'mora']) l.haz('rosa', oferta(o, 10));
+  l.haz('ana', pedido([['platano', 4], ['yuca', 1], ['lulo', 1], ['mora', 1]]), 'p1');
+  l.cerrar();
+  l.haz('luz', { ...pedido([['platano', 7]]), salida: OTRA } as Datos);
+  l.haz('rosa', { ...oferta('yuca'), cantidad: 0 } as Datos);
+  l.haz('rosa', { ...oferta('lulo', 10), hasta: S } as Datos);
+  l.haz('rosa', { ...oferta('mora', 10), permiso: false } as Datos);
+  const e = l.estado();
+  assert.deepEqual(repetir(e, e.pedidos.p1, OTRA), [{ oferta: 'platano', cantidad: 3 }]);
 });
 
 test('el precio queda fijo al pedir', () => {
@@ -189,6 +203,24 @@ test('una sola persona puede vender, llevar y comprar', () => {
   assert.deepEqual([l.estado().pedidos.p0.envio, l.estado().pedidos.p0.pagos.rosa], ['llego', 'falta']);
   l.haz('rosa', { tipo: 'cobrar', pedido: 'p0', llego: true, de: 'producto' });
   assert.equal(l.estado().pedidos.p0.pagos.rosa, 'llego');
+});
+
+test('el perfil se corrige, sin nombres vacíos, y al borrar no queda rastro', () => {
+  const l = lista(), p = () => { const { nombre, celular, finca } = l.estado().personas.rosa; return [nombre, celular, finca, nombreFinca(l.estado(), 'rosa')]; };
+  assert.match(l.intenta('rosa', { tipo: 'perfil', nombre: '  ', celular: '1' })!, /nombre/);
+  // Nació como finca: su nombre es el de la finca hasta que diga el suyo.
+  assert.ok(l.intenta('rosa', { tipo: 'perfil', nombre: 'El Mirador', celular: '1', finca: 'Otra' }));
+  l.haz('rosa', { tipo: 'perfil', nombre: ' El Mirador ', celular: '300-A' });
+  assert.deepEqual(p(), ['El Mirador', '300-A', undefined, 'El Mirador']);
+  l.haz('rosa', { tipo: 'papel', rol: 'comprador', nombre: 'Rosa Díaz', condiciones: 1 });
+  for (const finca of [undefined, ' ']) assert.match(l.intenta('rosa', { tipo: 'perfil', nombre: 'Rosa', celular: '', finca })!, /finca/);
+  l.haz('rosa', { tipo: 'perfil', nombre: 'Rosa Ruiz', celular: '300-B', finca: 'La Loma' });
+  assert.deepEqual(p(), ['Rosa Ruiz', '300-B', 'La Loma', 'La Loma']);
+  l.haz('rosa', { tipo: 'borrar' });
+  const queda = tachar(l.hechos, 'rosa');
+  for (const x of ['Mirador', 'Rosa', 'Loma', '300-']) assert.ok(!JSON.stringify(queda).includes(x), x);
+  assert.deepEqual(calcular(queda), calcular(l.hechos));
+  assert.ok(l.intenta('rosa', { tipo: 'perfil', nombre: 'Rosa', celular: '' }));
 });
 
 test('el precio sugerido sube con los kilómetros y no pasa del máximo', () => {

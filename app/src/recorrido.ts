@@ -12,6 +12,7 @@ import type { Lugar } from './reglas.ts';
 type Viaje = { salida: string; puntos: Lugar[]; listo?: boolean; ultimo?: Lugar; reloj?: Location.LocationSubscription };
 type Coords = { latitude: number; longitude: number; accuracy: number | null };
 const TAREA = 'por-donde-voy';
+const OPCIONES = { accuracy: Location.Accuracy.High, distanceInterval: 25, timeInterval: 5000 };
 let actual: Viaje | undefined;
 let cola: Promise<unknown> = Promise.resolve();
 let alMover: ((primera: boolean) => void) | undefined;
@@ -47,18 +48,26 @@ function parar() {
   avisar();
 }
 
+let titulo = 'Compartiendo por dónde vas';
+const seguimiento = () => Location.startLocationUpdatesAsync(TAREA, { ...OPCIONES, foregroundService: { notificationTitle: titulo, notificationBody: 'Quienes esperan ven por dónde vas. Para solo al terminar.', killServiceOnDestroy: true } });
+/** Lo que dice el aviso fijo mientras comparte: en qué parada va. */
+export function contar(t: string) {
+  if (t === titulo) return;
+  titulo = t;
+  if (actual && Platform.OS !== 'web') seguimiento().catch(() => {});
+}
+
 async function empezar(g: Viaje) {
   if (actual) parar();
   actual = g; guardar(g.salida, g); avisar();
-  const opciones = { accuracy: Location.Accuracy.High, distanceInterval: 25, timeInterval: 5000 };
   try {
     if (Platform.OS === 'web') {
-      const reloj = await Location.watchPositionAsync(opciones, (l) => llego(g, l.coords), () => {});
+      const reloj = await Location.watchPositionAsync(OPCIONES, (l) => llego(g, l.coords), () => {});
       // Pudieron dejar de compartir mientras arrancaba.
       if (actual === g) g.reloj = reloj; else reloj.remove();
     } else {
       // Con el aviso fijo sigue aunque se apague la pantalla. Si cierran la app, para.
-      await Location.startLocationUpdatesAsync(TAREA, { ...opciones, foregroundService: { notificationTitle: 'Compartiendo por dónde vas', notificationBody: 'Lo ven quienes esperan este viaje. Para solo al terminar.', killServiceOnDestroy: true } });
+      await seguimiento();
       if (!actual) await Location.stopLocationUpdatesAsync(TAREA).catch(() => {});
     }
   } catch { if (actual === g) parar(); }
@@ -99,6 +108,8 @@ export function terminar(salida: string) {
   try { const p = recortar(puntos.slice(i)); return p.length >= 2 ? codificar(p) : undefined; } catch { return; }
 }
 
+/** De qué salida se está compartiendo. */
+export const compartiendo = () => actual?.salida;
 /** Lo último que se sabe, para mandarlo al servidor. */
 export const porDonde = () => (actual?.ultimo ? { salida: actual.salida, ...actual.ultimo } : undefined);
 export const cuandoSeMueva = (f?: (primera: boolean) => void) => { alMover = f; };

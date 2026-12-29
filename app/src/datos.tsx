@@ -4,12 +4,13 @@ import Storage from 'expo-sqlite/kv-store';
 import { createContext, use, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
 // Sin extensión: así el navegador toma la versión .web.
-import { programar } from './avisar';
+import { avisarViaje, esperar, programar } from './avisar';
 import { borrarFoto, bytesFoto } from './fotos.ts';
+import { pedirGoogle } from './google';
 import { MAX_PAQUETE, malaHora, juntar, leerPaquete, sello, type Llevo, type Paquete } from './paquete.ts';
-import { recordatorios } from './recordatorios.ts';
-import { cuandoSeMueva, porDonde } from './recorrido.ts';
-import { NoAceptado, SERVIDOR, borrarLlave, guardarLlave, leerLlave, mandarSobres, pedirCodigo, recuperarCuenta, sincronizar, subirFoto, type Cuenta, type Respuesta, type Viene } from './red.ts';
+import { diasQueEspero, recordatorios } from './recordatorios.ts';
+import { compartiendo, cuandoSeMueva, dejar, porDonde } from './recorrido.ts';
+import { NoAceptado, SERVIDOR, borrarLlave, entrarGoogle, guardarLlave, leerLlave, mandarSobres, pedirCodigo, recuperarCuenta, sincronizar, subirFoto, type Cuenta, type Respuesta, type Viene } from './red.ts';
 import { calcular, salidasAbiertas, type Datos, type Estado, type Hecho, type Persona, type Rol } from './reglas.ts';
 import { abrir, cerrar } from './sobre.ts';
 
@@ -22,10 +23,12 @@ type Valor = {
   /** Escoge la cuenta y el papel que se va a usar. Una persona puede tener varios. */
   entrar: (id: string, rol?: Rol) => void;
   /** Crea una cuenta en este celular. Con servidor, hace falta señal esa única vez. */
-  registrar: (datos: NuevaPersona, invitacion: string) => Promise<string | undefined>;
+  registrar: (datos: NuevaPersona, invitacion: string, conGoogle?: boolean) => Promise<string | undefined>;
   /** El promotor saca un código para que alguien abra su cuenta en otro celular. Necesita señal. */
   codigoPara: (persona: string) => Promise<string | undefined>;
   recuperar: (codigo: string) => Promise<boolean>;
+  /** Abre la cuenta de ese Google. Si todavía no hay, devuelve el nombre para crearla con `registrar`. */
+  conGoogle: () => Promise<{ nombre: string } | undefined>;
   /** Guarda un hecho en el celular. Devuelve false y deja el motivo en `error` si no se puede. */
   hacer: (datos: Datos, autor?: string, id?: string) => Promise<boolean>;
   error?: string; limpiarError: () => void; borrarTodo: () => Promise<void>;
@@ -70,6 +73,7 @@ export function Datos({ children, cargando }: { children: ReactNode; cargando: (
   const cuentas = useRef<Cuenta[]>([]);
   const intento = useRef<Cuenta>(null);
   const llaveNueva = useRef<string>(null);
+  const google = useRef<string>(null);
   const fila = useRef<Promise<unknown>>(Promise.resolve());
   const hablando = useRef(false), otraVez = useRef(false);
   const [estado, setEstado] = useState<Estado>();
@@ -222,6 +226,24 @@ export function Datos({ children, cargando }: { children: ReactNode; cargando: (
   }, [hablar, leer, loLlevado]);
 
   useEffect(() => { if (estado) programar(recordatorios(estado, mias, Date.now())); }, [estado, mias]);
+  // Si el viaje ya no es de este celular (lo soltó, o el promotor buscó a otro), se apaga el GPS.
+  useEffect(() => { const s = compartiendo(), t = s && estado?.salidas[s]?.transportador; if (estado && s && !(t && mias.includes(t))) dejar(s); }, [estado, mias]);
+  const espero = estado ? JSON.stringify(diasQueEspero(estado, mias, Date.now())) : '';
+  useEffect(() => { if (espero) esperar(JSON.parse(espero)); }, [espero]);
+  useEffect(() => { avisarViaje(viene); }, [viene]);
+
+  /** Deja en este celular una cuenta que el servidor acaba de pasarle, con `llaveNueva`. */
+  const abrirCuenta = useCallback(async ({ id }: { id: string }) => {
+    const llave = llaveNueva.current!;
+    await guardarLlave(id, llave);
+    await db.current!.runAsync('INSERT OR IGNORE INTO mias (id) VALUES (?)', id);
+    await db.current!.runAsync(`DELETE FROM ajustes WHERE k = 'version'`);
+    await ajustar('cuentasDesde', String(Date.now()));
+    cuentas.current = [...cuentas.current.filter((c) => c.id !== id), { id, llave }];
+    setMias((m) => [...m.filter((x) => x !== id), id]);
+    llaveNueva.current = null; setError(undefined);
+    await hablar();
+  }, [hablar]);
 
   const valor = useMemo<Valor | null>(() => {
     if (!estado) return null;
@@ -248,13 +270,13 @@ export function Datos({ children, cargando }: { children: ReactNode; cargando: (
       yo: yo && estado.personas[yo] ? { ...estado.personas[yo], rol: rol && estado.personas[yo].roles.includes(rol) ? rol : estado.personas[yo].rol } : undefined,
       entrar: (id, r) => { setYo(id); setRol(r); setCarrito({}); setError(undefined); hablar(); },
       hacer: async (datos, autor = yo ?? '', id = nuevoId()) => { const ok = await guardar(datos, autor, id); if (ok) hablar(); return ok; },
-      registrar: async (datos, codigo) => {
+      registrar: async (datos, codigo, conGoogle) => {
         // Si se cayó la señal sin saber si la cuenta quedó, se reintenta la misma: así no sale repetida.
         const cuenta = (intento.current ??= { id: nuevoId(), llave: nuevaLlave() });
         try {
           if (SERVIDOR) {
             await guardarLlave(cuenta.id, cuenta.llave);
-            const r = await sincronizar([{ ...cuenta, invitacion: codigo.trim() }], [{ id: cuenta.id, autor: '', datos }]);
+            const r = await sincronizar([{ ...cuenta, invitacion: codigo.trim(), ...(conGoogle && google.current && { google: google.current }) }], [{ id: cuenta.id, autor: '', datos }]);
             if (r.rechazados.length) { setError(r.rechazados[0].motivo); return; }
             // Lo que venga de un vecino desde antes de esta cuenta ya es viejo.
             if (r.n) await enTurno(() => ajustar('n', String(r.n)));
@@ -262,7 +284,7 @@ export function Datos({ children, cargando }: { children: ReactNode; cargando: (
           }
         } catch (x) { setError(sinRed(x, 'Para crear la cuenta hace falta señal, solo esta vez. Intenta otra vez.')); return; }
         if (!await guardar(datos, '', cuenta.id, SERVIDOR ? 1 : 0)) return;
-        intento.current = null;
+        intento.current = null; google.current = null;
         if (SERVIDOR) cuentas.current.push(cuenta);
         setMias((m) => [...m, cuenta.id]);
         await db.current!.runAsync(`DELETE FROM ajustes WHERE k = 'version'`);
@@ -277,19 +299,19 @@ export function Datos({ children, cargando }: { children: ReactNode; cargando: (
         catch (x) { setError(sinRed(x, 'Para sacar el código hace falta señal. Intenta otra vez.')); }
       },
       recuperar: async (codigo) => {
-        const llave = (llaveNueva.current ??= nuevaLlave());
-        try {
-          const { id } = await recuperarCuenta(codigo.trim().toUpperCase(), llave);
-          await guardarLlave(id, llave);
-          await db.current!.runAsync('INSERT OR IGNORE INTO mias (id) VALUES (?)', id);
-          await db.current!.runAsync(`DELETE FROM ajustes WHERE k = 'version'`);
-          await ajustar('cuentasDesde', String(Date.now()));
-          cuentas.current = [...cuentas.current.filter((c) => c.id !== id), { id, llave }];
-          setMias((m) => [...m.filter((x) => x !== id), id]);
-        } catch (x) { setError(sinRed(x, 'Para abrir la cuenta hace falta señal, solo esta vez. Intenta otra vez.')); return false; }
-        llaveNueva.current = null; setError(undefined);
-        await hablar();
+        try { await abrirCuenta(await recuperarCuenta(codigo.trim().toUpperCase(), (llaveNueva.current ??= nuevaLlave()))); }
+        catch (x) { setError(sinRed(x, 'Para abrir la cuenta hace falta señal, solo esta vez. Intenta otra vez.')); return false; }
         return true;
+      },
+      conGoogle: async () => {
+        try {
+          setError(undefined); google.current = null;
+          const g = await pedirGoogle();
+          if (!g) return;
+          const r = await entrarGoogle(g.permiso, (llaveNueva.current ??= nuevaLlave()));
+          if ('nuevo' in r) { google.current = g.permiso; return { nombre: g.nombre }; }
+          await abrirCuenta(r);
+        } catch (x) { setError(sinRed(x, 'No se pudo entrar con Google. Revisa que haya señal e intenta otra vez.')); }
       },
       borrarTodo: () => enTurno(async () => {
         await db.current!.execAsync('DELETE FROM hechos; DELETE FROM mias; DELETE FROM fotos; DELETE FROM avisos; DELETE FROM ajustes; DELETE FROM llevo;');
@@ -344,7 +366,7 @@ export function Datos({ children, cargando }: { children: ReactNode; cargando: (
       diaElegido, elegirDia, carrito, vaciarCarrito: () => setCarrito({}),
       ponerEnCarrito: (o, n) => setCarrito((c) => { const { [o]: _, ...resto } = c; return n > 0 ? { ...resto, [o]: n } : resto; }),
     };
-  }, [estado, error, yo, rol, mias, carrito, diaElegido, porEnviar, sinSenal, avisos, invitacion, llevo, viene, enTurno, mostrar, hablar, asentar, loLlevado]);
+  }, [estado, error, yo, rol, mias, carrito, diaElegido, porEnviar, sinSenal, avisos, invitacion, llevo, viene, enTurno, mostrar, hablar, asentar, loLlevado, abrirCuenta]);
 
   return valor ? <Contexto value={valor}>{children}</Contexto> : cargando(fallo);
 }

@@ -1,11 +1,12 @@
 import { DurableObject } from 'cloudflare:workers';
 import { MAX_LLEVO, MAX_PAQUETE, esIda, sello, textoClave } from '../../app/src/paquete.ts';
 import { fotosVivas, type Hecho } from '../../app/src/reglas.ts';
+import { quienEs } from './google.ts';
 import { Red, SinPermiso, esId, type Entrante, type Llave, type Voy } from './red.ts';
 import { abrir, cerrar } from './sobre.ts';
 
-type Env = { RED: DurableObjectNamespace<RedCorredor>; INVITACION?: string; INVITACION_PROMOTOR?: string; PRUEBA?: string };
-type Cuerpo = { personas?: { id?: unknown; llave?: unknown; invitacion?: unknown }[]; hechos?: Entrante[]; version?: unknown; voy?: unknown };
+type Env = { RED: DurableObjectNamespace<RedCorredor>; INVITACION?: string; INVITACION_PROMOTOR?: string; GOOGLE_CLIENTE?: string; PRUEBA?: string };
+type Cuerpo = { personas?: { id?: unknown; llave?: unknown; invitacion?: unknown; google?: unknown }[]; hechos?: Entrante[]; version?: unknown; voy?: unknown };
 
 const MAX_CUERPO = 200_000, MAX_FOTO = 400_000;
 // Una ida lleva adentro un /sync: cabe aun con tildes. El cuerpo entero, lo que cabe en un paquete más los "tiene".
@@ -40,6 +41,7 @@ export class RedCorredor extends DurableObject<Env> {
       CREATE TABLE IF NOT EXISTS noes (id TEXT NOT NULL, autor TEXT NOT NULL, motivo TEXT NOT NULL, PRIMARY KEY (id, autor));
       CREATE TABLE IF NOT EXISTS fotos (id TEXT PRIMARY KEY, autor TEXT NOT NULL, jpg BLOB NOT NULL);
       CREATE TABLE IF NOT EXISTS recuperaciones (hash TEXT PRIMARY KEY, persona TEXT NOT NULL, promotor TEXT NOT NULL, ts INTEGER NOT NULL, llave TEXT);
+      CREATE TABLE IF NOT EXISTS google (marca TEXT PRIMARY KEY, persona TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS voy (salida TEXT PRIMARY KEY, lat REAL NOT NULL, lon REAL NOT NULL, ts INTEGER NOT NULL);`);
   }
   private leer() {
@@ -56,6 +58,7 @@ export class RedCorredor extends DurableObject<Env> {
       if (r.method === 'OPTIONS') return new Response(null, { status: 204, headers: LIBRE });
       if (r.method === 'POST' && pathname === '/codigo') return await this.codigo(r);
       if (r.method === 'POST' && pathname === '/recuperar') return await this.recuperar(r);
+      if (r.method === 'POST' && pathname === '/google') return await this.entrarGoogle(r);
       if (r.method === 'POST' && pathname === '/sync') return await this.sync(r);
       if (r.method === 'POST' && pathname === '/sobres') return await this.sobres(r);
       if (esId(foto) && r.method === 'PUT') return await this.subirFoto(r, foto);
@@ -125,6 +128,30 @@ export class RedCorredor extends DurableObject<Env> {
     return json({ id: x.persona });
   }
 
+  /** No se guarda el correo ni el número de Google, solo una marca para reconocer la cuenta. */
+  private async marca(permiso: unknown) {
+    if (!this.env.GOOGLE_CLIENTE) throw new SinPermiso('Entrar con Google todavía no está activado.');
+    if (typeof permiso !== 'string') throw new TypeError();
+    let quien;
+    try { quien = await quienEs(permiso, this.env.GOOGLE_CLIENTE); } catch (e) {
+      console.error('google', (e as Error).message);
+      throw new SinPermiso('No se pudo confirmar tu cuenta de Google. Vuelve al inicio e intenta otra vez.');
+    }
+    return sha(`google ${quien}`);
+  }
+
+  /** Abre en este celular la cuenta que se creó con ese Google. En el anterior deja de funcionar, como con el código del promotor. */
+  private async entrarGoogle(r: Request) {
+    const { permiso, llave } = JSON.parse(await r.text()) as { permiso?: unknown; llave?: unknown };
+    if (!esLlave(llave)) throw new TypeError();
+    const marca = await this.marca(permiso), nueva = await sha(llave), red = this.leer(), sql = this.ctx.storage.sql;
+    const x = sql.exec<{ persona: string }>('SELECT persona FROM google WHERE marca = ?', marca).toArray()[0];
+    if (!x) return json({ nuevo: true });
+    sql.exec('UPDATE llaves SET hash = ? WHERE id = ?', nueva, x.persona);
+    red.llaves.set(x.persona, nueva);
+    return json({ id: x.persona });
+  }
+
   private async sync(r: Request) {
     const crudo = await r.text();
     if (crudo.length > MAX_CUERPO) return json({ error: 'Es demasiada información de una vez.' }, 413);
@@ -149,7 +176,7 @@ export class RedCorredor extends DurableObject<Env> {
     const llaves = await Promise.all(personas.map(async (p): Promise<Llave> => {
       if (!esId(p?.id) || !esLlave(p.llave)) throw new TypeError();
       const promotor = !!this.env.INVITACION_PROMOTOR && p.invitacion === this.env.INVITACION_PROMOTOR;
-      return { id: p.id, hash: await sha(p.llave), promotor, invitado: promotor || (!!this.env.INVITACION && p.invitacion === this.env.INVITACION) };
+      return { id: p.id, hash: await sha(p.llave), promotor, ...(p.google !== undefined && { google: await this.marca(p.google) }), invitado: promotor || (!!this.env.INVITACION && p.invitacion === this.env.INVITACION) };
     }));
     return { personas, llaves, hechos, version };
   }
@@ -158,13 +185,22 @@ export class RedCorredor extends DurableObject<Env> {
   private async juntar(llaves: Llave[], hechos: Entrante[], version: unknown, frenar?: Request) {
     // Desde aquí hasta guardar no hay esperas: nadie se mete en medio.
     const red = this.leer(), recibe = () => red.recibir(llaves, hechos, Date.now(), this.env.PRUEBA === 'si');
+    for (const p of llaves) if (p.google) {
+      const de = this.ctx.storage.sql.exec<{ persona: string }>('SELECT persona FROM google WHERE marca = ?', p.google).toArray()[0];
+      if (de && de.persona !== p.id) throw new SinPermiso('Ese Google ya tiene una cuenta. Vuelve al inicio y entra con Google.');
+    }
     const x = frenar ? this.conFreno(frenar, recibe) : recibe(), sql = this.ctx.storage.sql;
     if (x.nuevos.length || x.noes.length) this.ctx.storage.transactionSync(() => {
       for (const h of x.nuevos) sql.exec('INSERT INTO hechos (id, ts, autor, datos) VALUES (?, ?, ?, ?)', h.id, h.ts, h.autor, JSON.stringify(h.datos));
-      for (const [id, hash] of x.llaves) sql.exec('INSERT INTO llaves (id, hash) VALUES (?, ?)', id, hash);
+      for (const [id, hash] of x.llaves) {
+        sql.exec('INSERT INTO llaves (id, hash) VALUES (?, ?)', id, hash);
+        const google = llaves.find((p) => p.id === id)?.google;
+        if (google) sql.exec('INSERT INTO google (marca, persona) VALUES (?, ?)', google, id);
+      }
       for (const id of x.borra) {
         sql.exec("INSERT OR REPLACE INTO llaves (id, hash) VALUES (?, 'borrada')", id);
         sql.exec('DELETE FROM recuperaciones WHERE persona = ?', id);
+        sql.exec('DELETE FROM google WHERE persona = ?', id);
       }
       if (x.borra.length) sql.exec("UPDATE noes SET motivo = 'No entró.'");
       for (const h of x.tachados) sql.exec('UPDATE hechos SET datos = ? WHERE id = ?', JSON.stringify(h.datos), h.id);

@@ -3,14 +3,18 @@ import { Redirect } from 'expo-router';
 import { useState } from 'react';
 import { useYo } from '../datos.tsx';
 import { CIUDAD, Mapa, enZona } from '../mapa.tsx';
+import type { Lugar } from '../reglas.ts';
 import { Boton, Pantalla, T } from '../ui.tsx';
 
 const SIN_SITIO = 'No pudimos saber dónde estás. Prende la ubicación del celular, sal a un sitio abierto e intenta otra vez.';
 
 export default function Ubicar() {
   const { estado, yo, hacer } = useYo();
-  const [buscando, setBuscando] = useState(false), [nota, setNota] = useState(''), [metros, setMetros] = useState<number>();
+  const [buscando, setBuscando] = useState(false), [nota, setNota] = useState(''), [metros, setMetros] = useState<number>(), [nuevo, setNuevo] = useState<Lugar>();
   if (yo?.rol !== 'campesino') return <Redirect href="/" />;
+  // Tocar no guarda: un toque sin querer no puede mover la finca.
+  const guardar = async (l: Lugar) => { setNota(''); if (await hacer({ tipo: 'ubicar', ...l })) { setMetros(0); setNuevo(undefined); } };
+  const lugar = nuevo ?? yo.lugar;
   const tomar = async () => {
     setBuscando(true); setNota(''); setMetros(undefined);
     let plazo: ReturnType<typeof setTimeout> | undefined;
@@ -25,13 +29,13 @@ export default function Ubicar() {
     } catch { setNota(SIN_SITIO); } finally { clearTimeout(plazo); setBuscando(false); }
   };
   return (
-    <Pantalla titulo="¿Dónde queda la finca?" volver="Tu finca" pie={<Boton apagado={buscando} onPress={tomar}>{buscando ? 'Buscando…' : 'Estoy en la finca'}</Boton>}>
-      <T t={18}>Toca el botón cuando estés allá. Funciona sin internet.</T>
+    <Pantalla titulo="¿Dónde queda la finca?" volver="Tu finca" mapa={(abajo, arriba) => <Mapa key={metros || 'toque'} abajo={abajo} arriba={arriba} leyenda="Dónde queda tu finca" caminos={Object.values(estado.caminos)} onPunto={setNuevo}
+      puntos={[CIUDAD, ...(lugar && enZona(lugar) ? [{ lugar, icono: 'mata' as const, nombre: 'Tu finca' }] : [])]} />} pie={nuevo ? <Boton icono="listo" onPress={() => guardar(nuevo)}>Aquí es</Boton> : <Boton icono="punto" apagado={buscando} onPress={tomar}>{buscando ? 'Buscando…' : 'Estoy en la finca'}</Boton>}>
+      <T t={18}>Tócala en el mapa, o usa el botón cuando estés allá.</T>
       <T>Solo la ven quien lleva la carga y el promotor.</T>
-      {nota ? <T t={18} p={700} accessibilityRole="alert">{nota}</T>
-        : metros !== undefined ? <T t={18} p={700} accessibilityLiveRegion="polite">{`Guardado. El punto puede estar corrido unos ${metros} metros.`}</T>
-        : yo.lugar ? <T t={18} p={700}>Ya está guardado. Si quedó mal, tómalo otra vez.</T> : null}
-      {yo.lugar && enZona(yo.lugar) ? <Mapa leyenda="Dónde queda tu finca" caminos={Object.values(estado.caminos)} puntos={[CIUDAD, { lugar: yo.lugar }]} /> : null}
+      {nuevo ? null : nota ? <T t={18} p={700} accessibilityRole="alert">{nota}</T>
+        : metros !== undefined ? <T t={18} p={700} accessibilityLiveRegion="polite">{metros ? `Guardado. El punto puede estar corrido unos ${metros} metros.` : 'Guardado.'}</T>
+        : yo.lugar ? <T t={18} p={700}>Ya está guardado. Si quedó mal, márcala otra vez.</T> : null}
     </Pantalla>
   );
 }

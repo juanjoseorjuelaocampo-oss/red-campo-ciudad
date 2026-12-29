@@ -11,7 +11,7 @@ export const guardarLlave = async (id: string, llave: string) => { if (Platform.
 export const leerLlave = async (id: string) => (Platform.OS === 'web' ? localStorage.getItem(id) : SecureStore.getItemAsync(id));
 export const borrarLlave = async (id: string) => { if (Platform.OS === 'web') localStorage.removeItem(id); else await SecureStore.deleteItemAsync(id); };
 
-export type Cuenta = { id: string; llave: string; invitacion?: string };
+export type Cuenta = { id: string; llave: string; invitacion?: string; google?: string };
 /** `n`: hora del servidor. Con ella se sabe si una respuesta llegó tarde. */
 export type Respuesta = { version: string; n?: number; hechos?: Hecho[]; rechazados: { id: string; motivo: string }[]; fuera?: string[]; borradas?: string[]; viene?: Record<string, Viene> };
 /** Por dónde viene un viaje que esta persona espera. `faltan`: entregas que le quedan, contando esta. */
@@ -38,5 +38,7 @@ export const mandarSobres = (idas: (Ida & { tiene?: string })[], c: Cuenta): Pro
   llamar('/sobres', { method: 'POST', headers: { 'content-type': 'application/json', ...deCuenta(c) }, body: JSON.stringify({ idas }) });
 export const pedirCodigo = (persona: string, c: Cuenta): Promise<{ codigo: string }> => llamar('/codigo', { method: 'POST', headers: deCuenta(c), body: JSON.stringify({ persona }) });
 export const recuperarCuenta = (codigo: string, llave: string): Promise<{ id: string }> => llamar('/recuperar', { method: 'POST', body: JSON.stringify({ codigo, llave }) });
+/** `nuevo`: con ese Google todavía no hay cuenta. */
+export const entrarGoogle = (permiso: string, llave: string): Promise<{ id: string } | { nuevo: true }> => llamar('/google', { method: 'POST', body: JSON.stringify({ permiso, llave }) });
 export const subirFoto = (id: string, jpg: ArrayBuffer, c: Cuenta) =>
   llamar(`/foto/${id}`, { method: 'PUT', headers: { 'content-type': 'image/jpeg', ...deCuenta(c) }, body: jpg });

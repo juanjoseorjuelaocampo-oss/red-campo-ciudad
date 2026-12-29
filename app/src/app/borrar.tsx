@@ -1,16 +1,14 @@
 import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
-import { View } from 'react-native';
 import { useDatos } from '../datos.tsx';
 import { porCerrar } from '../reglas.ts';
-import { Boton, Caja, Casilla, Ir, Pantalla, T, elDia } from '../ui.tsx';
+import { Boton, Caja, Casilla, Pantalla, T, elDia } from '../ui.tsx';
 
 export default function Borrar() {
-  const { estado, mias, hacer } = useDatos(), [escogida, setEscogida] = useState<string>(), [entiende, setEntiende] = useState(false);
-  const cuentas = mias.map((id) => estado.personas[id]).filter((p) => p && !p.borrada);
-  const p = cuentas.length === 1 ? cuentas[0] : cuentas.find((x) => x.id === escogida);
-  if (!cuentas.length) return <Redirect href="/" />;
-  if (!p) return <Pantalla titulo="¿Cuál cuenta quieres borrar?" volver="Atrás"><View>{cuentas.map((x) => <Ir key={x.id} titulo={x.nombre} onPress={() => setEscogida(x.id)} />)}</View></Pantalla>;
+  const { estado, yo: p, hacer } = useDatos(), [entiende, setEntiende] = useState(false);
+  if (!p) return <Redirect href="/" />;
+  // Recién borrada: `borrar` ya va de vuelta al inicio.
+  if (p.borrada) return null;
   const dias = [...new Set(porCerrar(estado, p.id, Date.now()).map((x) => x.salida))].sort();
   if (dias.length) return <Pantalla titulo="Todavía no se puede borrar" sub={p.nombre} volver="Atrás">
     <Caja aviso><T t={18} p={800}>Te falta terminar</T>{dias.map((d) => <T key={d}>{`El viaje del ${elDia(d)}`}</T>)}</Caja>

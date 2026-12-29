@@ -13,7 +13,7 @@ export function Contar({ item, malo, onCambio }: { item: Item; malo: Malo; onCam
     <Fichas titulo="¿Qué pasó?" opciones={QUE_PASO} valor={malo.que} onCambio={(que) => onCambio({ que })} />
     {item.cantidad > 1 ? <MasMenos valor={malo.cantidad} texto={cuanto(malo.cantidad, item.medida)} onCambio={(n) => onCambio({ cantidad: Math.max(1, n) })} max={item.cantidad} /> : null}
     {malo.foto ? <Foto key={malo.foto} id={malo.foto} /> : null}
-    <Boton suave onPress={tomar}>{malo.foto ? 'Tomar otra foto' : 'Tomar una foto'}</Boton>
+    <Boton suave icono="foto" onPress={tomar}>{malo.foto ? 'Tomar otra foto' : 'Tomar una foto'}</Boton>
     {aviso ? <T p={700}>{aviso}</T> : malo.foto ? null : <T>Con foto se resuelve más fácil. Que no salgan personas.</T>}
   </Caja>;
 }
@@ -27,7 +27,7 @@ function Foto({ id }: { id: string }) {
 /** El reclamo como lo ven la finca, el transportador y el promotor. */
 export function Reclamo({ quien, item, children }: { quien: string; item: Item; children?: ReactNode }) {
   const r = item.reclamo!;
-  return <Caja aviso><T t={20} p={800}>{`A ${quien} algo le llegó mal`}</T>
+  return <Caja aviso icono="ojo" titulo={`A ${quien} algo le llegó mal`}>
     <Entre a={`${item.nombre}, ${cuanto(r.cantidad, item.medida)}`} b={plata(item.precio * r.cantidad)} fuerte /><T>{`${r.que}.`}</T>
     {r.foto ? <Foto id={r.foto} /> : <T>No mandó foto.</T>}{children}</Caja>;
 }

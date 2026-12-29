@@ -1,11 +1,12 @@
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Image, Platform } from 'react-native';
+import { Image, Platform, View } from 'react-native';
 import { buscar } from '../../catalogo.ts';
 import { nuevoId, useYo } from '../../datos.tsx';
 import { tomarFoto, verFoto } from '../../fotos.ts';
+import type { Dibujo } from '../../icono.tsx';
 import { semanaEn } from '../../reglas.ts';
-import { Boton, Caja, Campo, Fichas, MasMenos, Pantalla, T, cuanto, elDia } from '../../ui.tsx';
+import { Boton, Caja, Campo, Cuadros, MasMenos, Preguntas, Retrato, T, cuanto, elDia, mayus, plata, type Pregunta } from '../../ui.tsx';
 
 const TAMANOS: Record<string, string> = { B: '46 a 52 gramos', A: '53 a 59 gramos', AA: '60 a 66 gramos', AAA: '67 a 77 gramos', Jumbo: '78 gramos o más', Mezclados: 'Sin clasificar' };
 
@@ -33,42 +34,57 @@ export default function ProductoNuevo() {
   if (yo?.rol !== 'campesino' || !p) return <Redirect href="/" />;
 
   const variedad = ya ? ya.variedad : [huevo && tamano && (tamano === 'Mezclados' ? 'tamaños mezclados' : `tamaño ${tamano}`), ...escoge.map((x) => (x === 'otro' ? otro.trim() : x === 'común' ? '' : x))].filter(Boolean).join(', ');
-  const faltan = [
-    !ya && escoge.some((x) => !x) && 'cuál es', !ya && escoge.includes('otro') && !otro.trim() && 'cuál es', !ya && huevo && !tamano && 'el tamaño',
-    !Number(precio) && 'el precio', !Number(cantidad) && 'cuánto tienes', p.nivel > 1 && !permiso && 'si tienes permiso', p.nivel === 3 && !frio && 'cómo va frío', carne && !sacrificio && 'dónde se sacrificó',
-    Platform.OS !== 'web' && !foto && 'la foto'].filter(Boolean);
-
   const tomar = async () => { const id = nuevoId(), r = await tomarFoto(id); setAvisoFoto(r.aviso ?? ''); if (r.ok) setFoto(id); };
   const guardar = async (cuantos = Number(cantidad)) => {
-    if (await hacer({ tipo: 'oferta', id: ya?.id ?? nuevoId(), producto: p.n, variedad, medida, precio: Number(precio), cantidad: cuantos, dura, foto,
+    if (await hacer({ tipo: 'oferta', id: ya?.id ?? nuevoId(), producto: p.n, variedad, medida, precio: Number(precio) || ya?.precio || 0, cantidad: cuantos, dura, foto,
       ...(empieza > 0 && { desde: semanaEn(ahora, empieza).desde }), ...(acaba !== undefined && { hasta: semanaEn(ahora, Math.max(empieza, acaba)).hasta }),
       ...(p.nivel > 1 && { permiso: permiso === 'Sí' }), ...(p.nivel === 3 && { frio }), ...(carne && { sacrificio }) })) router.dismissTo('/finca');
   };
+  const elige = (corto: string, icono: Dibujo, pregunta: string, opciones: Parameters<typeof Cuadros>[0]['opciones'], valor: string, pon: (v: string) => void): Pregunta => ({
+    corto, icono, pregunta, toca: true, dato: valor && mayus(valor), ver: (sigue) => <Cuadros titulo={pregunta} opciones={opciones} valor={valor} onCambio={(v) => { pon(v); sigue(); }} /> });
+  const cadaUno = medida.replace(/^por /, 'paquete de '), hasta = Math.max(empieza, acaba ?? 0);
+  const lista: Pregunta[] = [
+    ...(!ya && huevo ? [{ ...elige('Tamaño', 'mata', '¿De qué tamaño son?', Object.entries(TAMANOS).map(([n, que]) => [undefined, n, que]), tamano, setTamano) }] : []),
+    ...(ya ? [] : grupos.flatMap((g, i): Pregunta[] => {
+      if (g.length < 2) return [];
+      const pon = (v: string) => setEscoge(escoge.map((x, j) => (i === j ? v : x)));
+      if (huevo) return [elige(['Color', 'Las gallinas viven'][i], 'mata', ['¿De qué color son?', '¿Cómo viven las gallinas?'][i], g.map((x) => [undefined, x]), escoge[i], pon)];
+      const pregunta = i ? '¿Y además?' : '¿Cuál es?';
+      return [{ corto: i ? 'Además' : 'Cuál', icono: 'mata', pregunta, toca: escoge[i] !== 'otro', dato: mayus(escoge[i] === 'otro' ? otro.trim() : escoge[i]), ver: (sigue) => <>
+        <Cuadros titulo={pregunta} opciones={[...g.filter((x) => !x.startsWith('otr')), 'otro'].map((x) => [undefined, x])} valor={escoge[i]} onCambio={(v) => { pon(v); if (v !== 'otro') sigue(); }} />
+        {escoge[i] === 'otro' ? <Campo titulo="¿Cómo le dicen?" value={otro} onChangeText={setOtro} maxLength={40} autoFocus /> : null}</> }];
+    })),
+    ...(medidas.length > 1 ? [elige('Se vende por', 'peso', '¿Cómo lo vendes?', medidas.map((m) => [['kilo', 'libra', 'arroba', 'medio kilo', 'media libra'].includes(m) ? 'peso' : 'caja', m]), medida,
+      // El precio de un kilo no sirve para un bulto.
+      (v) => { if (v !== medida) { setPrecio(''); setCantidad(''); } setMedida(v); })] : []),
+    { corto: 'Lo que recibes', icono: 'plata', pregunta: `¿Cuánto recibes por ${cadaUno}?`, dato: Number(precio) ? `${plata(Number(precio))} por ${cadaUno}` : undefined,
+      ver: () => <Campo solo titulo={`Cuánto recibes por ${cadaUno}`} value={precio && plata(Number(precio))} onChangeText={(v) => setPrecio(v.replace(/\D/g, '').slice(0, 8))} keyboardType="number-pad" placeholder="$" /> },
+    { corto: 'Lo que tienes', icono: 'caja', pregunta: `¿Cuánto tienes, en ${cuanto(2, medida).slice(2)}?`, dato: Number(cantidad) ? cuanto(Number(cantidad), medida) : undefined,
+      ver: () => <Campo solo titulo={`Cuánto tienes, en ${cuanto(2, medida).slice(2)}`} value={cantidad} onChangeText={(v) => setCantidad(v.replace(/\D/g, '').slice(0, 5))} keyboardType="number-pad" placeholder="0" /> },
+    ...(p.nivel === 3 ? [elige('Cómo va frío', 'frio', '¿Cómo lo mandas frío?', [['frio', 'Con hielo'], ['ojo', 'No tengo cómo']], frio, setFrio)] : []),
+    ...(carne ? [elige('Dónde se sacrificó', 'punto', '¿Dónde se sacrificó?', [['listo', 'Planta autorizada'], ['punto', 'Otro lugar']], sacrificio, setSacrificio)] : []),
+    ...(p.nivel > 1 ? [elige('Permiso sanitario', 'listo', '¿Tienes permiso sanitario?', [['listo', 'Sí'], ['ojo', 'Todavía no']], permiso, setPermiso)] : []),
+    { corto: 'Foto', icono: 'foto', pregunta: 'Tómale una foto', dato: foto ? 'Foto lista' : Platform.OS === 'web' ? 'Sin foto' : undefined, ver: () => <>
+      {foto ? <Image source={{ uri: verFoto(foto) }} accessibilityLabel={`Foto de ${p.n}`} style={{ width: '100%', height: 240, borderRadius: 16 }} /> : null}
+      <Boton suave icono="foto" onPress={tomar}>{foto ? 'Tomar otra foto' : 'Abrir la cámara'}</Boton>
+      {avisoFoto ? <T p={700}>{avisoFoto}</T> : null}</> },
+    { corto: 'Está lista', icono: 'dia', pregunta: '¿Cuándo está lista?', luego: true, dato: empieza ? `Desde el ${elDia(semanaEn(ahora, empieza).desde)}` : 'Ya', ver: (sigue) => <>
+      <Cuadros titulo="¿Cuándo está lista?" opciones={[['listo', 'Ya'], ['dia', 'Más adelante']]} valor={empieza ? 'Más adelante' : 'Ya'} onCambio={(v) => { setEmpieza(v === 'Ya' ? 0 : empieza || 1); if (v === 'Ya') sigue(); }} />
+      {empieza ? <MasMenos valor={empieza} texto={`Desde el ${elDia(semanaEn(ahora, empieza).desde)}`} onCambio={setEmpieza} max={52} /> : null}</> },
+    { corto: 'Hay hasta', icono: 'repetir', pregunta: '¿Hasta cuándo hay?', luego: true, dato: acaba === undefined ? 'Todo el año' : `Hasta el ${elDia(semanaEn(ahora, hasta).hasta)}`, ver: (sigue) => <>
+      <Cuadros titulo="¿Hasta cuándo hay?" opciones={[['repetir', 'Todo el año'], ['dia', 'Se acaba']]} valor={acaba === undefined ? 'Todo el año' : 'Se acaba'} onCambio={(v) => { setAcaba(v === 'Se acaba' ? Math.max(empieza, acaba ?? empieza + 3) : undefined); if (v !== 'Se acaba') sigue(); }} />
+      {acaba === undefined ? null : <MasMenos valor={hasta} texto={`Hasta el ${elDia(semanaEn(ahora, hasta).hasta)}`} onCambio={setAcaba} max={104} />}</> },
+    { ...elige('Cuánto aguanta', 'mata', '¿Cuánto aguanta?', ['Poco', 'Normal', 'Mucho'].map((x) => [undefined, x]), dura, setDura), luego: true },
+  ];
   return (
-    <Pantalla titulo={p.n} sub={ya?.variedad} volver="Atrás" pie={<>
-      {faltan.length ? <T t={15}>{`Falta: ${[...new Set(faltan)].join(', ')}.`}</T> : null}
-      <Boton apagado={faltan.length > 0} onPress={() => guardar()}>{ya ? 'Guardar' : 'Agregar a mi oferta'}</Boton>
-      {ya && ya.cantidad > 0 ? <Boton suave onPress={() => guardar(0)}>Dejar de ofrecerlo</Boton> : null}</>}>
+    <Preguntas lista={lista} empieza={ya ? '' : undefined} titulo={ya ? p.n : '¿Quedó bien?'}
+      encima={ya ? null : <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginLeft: -6 }}><Retrato nombre={p.n} t={30} /><T t={18} p={700}>{[p.n, variedad].filter(Boolean).join(', ')}</T></View>}
+      pie={<><Boton apagado={lista.some((x) => !x.dato)} onPress={() => guardar()}>{ya ? 'Guardar' : 'Agregar a mi oferta'}</Boton>
+        {ya && ya.cantidad > 0 ? <Boton enlace onPress={() => guardar(0)}>Dejar de ofrecerlo</Boton> : null}</>}>
+      {ya?.variedad ? <T t={18}>{mayus(ya.variedad)}</T> : null}
       {ya?.parada ? <Caja aviso><T p={700}>{`Este producto está parado. ${ya.parada}.`}</T><T>El promotor puede volver a abrir la venta.</T></Caja>
-        : ya ? <Boton suave onPress={() => router.push({ pathname: '/parar', params: { oferta: ya.id } })}>Salió malo: parar y avisar</Boton> : null}
-      {!ya && huevo ? <><Fichas titulo="Tamaño" opciones={Object.keys(TAMANOS)} valor={tamano} onCambio={setTamano} />
-        <T>{tamano ? TAMANOS[tamano] : '¿No sabes? Pesa 30 sin la cubeta. Si dan cerca de 1,9 kilos, casi todos son AA.'}</T></> : null}
-      {ya ? null : grupos.map((g, i) => g.length > 1 ? <Fichas key={i} titulo={huevo ? ['Color', 'Las gallinas viven'][i] : i ? 'Y además' : '¿Cuál es?'} opciones={huevo ? g : [...g.filter((x) => !x.startsWith('otr')), 'otro']} valor={escoge[i]} onCambio={(v) => setEscoge(escoge.map((x, j) => (i === j ? v : x)))} /> : null)}
-      {!ya && escoge.includes('otro') ? <Campo titulo="¿Cómo le dicen?" value={otro} onChangeText={setOtro} maxLength={40} /> : null}
-      {medidas.length > 1 ? <Fichas titulo="¿Cómo lo vendes?" opciones={medidas} valor={medida} onCambio={setMedida} /> : null}
-      <Caja><Campo titulo={`Cuánto recibes por ${medida.replace(/^por /, '')}`} value={precio} onChangeText={(v) => setPrecio(v.replace(/\D/g, '').slice(0, 8))} keyboardType="number-pad" placeholder="Pesos, sin puntos" />
-        <Campo titulo={`Cuánto tienes, en ${cuanto(2, medida).slice(2)}`} value={cantidad} onChangeText={(v) => setCantidad(v.replace(/\D/g, '').slice(0, 5))} keyboardType="number-pad" /></Caja>
-      <Fichas titulo="¿Cuándo está lista?" opciones={['Ya', 'Más adelante']} valor={empieza ? 'Más adelante' : 'Ya'} onCambio={(v) => setEmpieza(v === 'Ya' ? 0 : empieza || 1)} />
-      {empieza ? <MasMenos valor={empieza} texto={`Desde el ${elDia(semanaEn(ahora, empieza).desde)}`} onCambio={setEmpieza} max={52} /> : null}
-      <Fichas titulo="¿Hasta cuándo hay?" opciones={['Todo el año', 'Se acaba']} valor={acaba === undefined ? 'Todo el año' : 'Se acaba'} onCambio={(v) => setAcaba(v === 'Se acaba' ? Math.max(empieza, acaba ?? empieza + 3) : undefined)} />
-      {acaba === undefined ? null : <MasMenos valor={Math.max(empieza, acaba)} texto={`Hasta el ${elDia(semanaEn(ahora, Math.max(empieza, acaba)).hasta)}`} onCambio={setAcaba} max={104} />}
-      <Fichas titulo="¿Cuánto aguanta?" opciones={['Poco', 'Normal', 'Mucho']} valor={dura} onCambio={setDura} />
-      {p.nivel === 3 ? <Fichas titulo="¿Cómo lo mandas frío?" opciones={['Con hielo', 'No tengo cómo']} valor={frio} onCambio={setFrio} /> : null}
-      {carne ? <Fichas titulo="¿Dónde se sacrificó?" opciones={['Planta autorizada', 'Otro lugar']} valor={sacrificio} onCambio={setSacrificio} /> : null}
-      {p.nivel > 1 ? <><Fichas titulo="¿Tienes permiso sanitario?" opciones={['Sí', 'Todavía no']} valor={permiso} onCambio={setPermiso} /><T>El comprador ve estas respuestas. Tú respondes por lo que vendes.</T></> : null}
-      {foto ? <Image source={{ uri: verFoto(foto) }} accessibilityLabel={`Foto de ${p.n}`} style={{ width: '100%', height: 200, borderRadius: 16 }} /> : null}
-      <Boton suave onPress={tomar}>{foto ? 'Tomar otra foto' : 'Tomar la foto'}</Boton>
-      {avisoFoto ? <T p={700}>{avisoFoto}</T> : null}
-    </Pantalla>
+        : ya ? <Boton suave icono="ojo" onPress={() => router.push({ pathname: '/parar', params: { oferta: ya.id } })}>Salió malo: parar y avisar</Boton> : null}
+      {p.nivel > 1 ? <T>El comprador ve lo que declaras. Tú respondes por lo que vendes.</T> : null}
+    </Preguntas>
   );
 }

@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "wrangler dev --port 8787 --ip 0.0.0.0",
-    "test": "node --test src/red.test.ts",
+    "test": "node --test src/*.test.ts",
     "tipos": "tsc --noEmit"
   },
   "devDependencies": {
@@ -12,5 +12,8 @@
     "@types/node": "^24.19.5",
     "typescript": "^6.0.3",
     "wrangler": "^4.177.0"
+  },
+  "dependencies": {
+    "jose": "^6.3.1"
   }
 }

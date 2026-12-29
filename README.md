@@ -70,7 +70,7 @@ npm run web
 Así funciona en un solo equipo. Para usar varios celulares a la vez hay que encender también el servidor: los pasos están en [app/README.md](app/README.md).
 
 ```bash
-npm test        # en app: 41 pruebas; en servidor: 18
+npm test        # en app: 44 pruebas; en servidor: 22
 npm run tipos   # revisión del código
 ```
 
@@ -120,6 +120,7 @@ Cada cosa que pasa se guarda como un **hecho** (pidió, recogió, pagó). El est
 ## Créditos
 
 - Mapa y caminos: © colaboradores de [OpenStreetMap](https://www.openstreetmap.org/copyright), licencia ODbL.
+- Dibujos de alimentos: [Fluent Emoji](https://github.com/microsoft/fluentui-emoji), de Microsoft, licencia MIT.
 - Letra: [Archivo](https://fonts.google.com/specimen/Archivo), licencia OFL.
 - La app empezó con la plantilla inicial de [Expo](https://expo.dev). Su [aviso de licencia](app/AVISO-PLANTILLA-EXPO.txt) cubre solo esa plantilla, no este proyecto.
 

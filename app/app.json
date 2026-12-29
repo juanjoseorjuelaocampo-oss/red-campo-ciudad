@@ -5,7 +5,7 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true
     },
@@ -56,7 +56,8 @@
           "color": "#1746C9",
           "enableRemoteNotifications": false
         }
-      ]
+      ],
+      "expo-background-task"
     ],
     "scheme": "redcampociudad"
   }
