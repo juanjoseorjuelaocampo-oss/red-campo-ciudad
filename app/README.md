@@ -9,7 +9,7 @@ Un viaje completo entre campesino, comprador y transportador. Sin servidor funci
 ## Con varios celulares
 1. En `../servidor`: copiar `.dev.vars.example` como `.dev.vars` (una vez) y `npm run dev`.
 2. Aquí, crear `.env.local` con `EXPO_PUBLIC_SERVIDOR=http://LA-IP-DEL-PC:8787` (se ve con `ipconfig`) y correr `npm start`.
-3. Celulares y PC en el mismo wifi. El código de invitación de prueba está en `.dev.vars`.
+3. Celulares y PC en el mismo wifi.
 
 ## Cómo está hecha
 - `src/reglas.ts`: las reglas y las cifras (`CIFRAS`). Cada cosa que pasa es un **hecho**; el estado se calcula desde los hechos.

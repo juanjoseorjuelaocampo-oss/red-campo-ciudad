@@ -192,7 +192,7 @@ test('una sola persona puede vender, llevar y comprar', () => {
   assert.match(l.intenta('rosa', { tipo: 'tomar', salida: S })!, /transportador/);
   l.haz('rosa', { tipo: 'papel', rol: 'transportador', nombre: 'Rosa Díaz', condiciones: 1 });
   l.haz('rosa', { tipo: 'papel', rol: 'comprador', condiciones: 1 });
-  assert.match(l.intenta('rosa', { tipo: 'papel', rol: 'promotor', condiciones: 1 })!, /aparte/);
+  assert.match(l.intenta('rosa', { tipo: 'papel', rol: 'promotor', condiciones: 1 })!, /nombrar/);
   assert.match(l.intenta('rosa', pedido([['platano', 1]]))!, /tu propia finca/);
   assert.deepEqual([nombreFinca(l.estado(), 'rosa'), l.estado().personas.rosa.nombre], ['rosa', 'Rosa Díaz']);
   l.haz('rosa', { tipo: 'tomar', salida: S }); l.cerrar();
@@ -261,7 +261,7 @@ test('reclamo: se paga lo bueno, lo malo se revisa y cada uno solo acepta lo suy
   const l = entregado({ c0: [mal('platano', 2)] }), p = () => l.estado().pedidos.p0;
   const di = (causa: Causa): Datos => ({ tipo: 'responder', pedido: 'p0', oferta: 'platano', causa });
   assert.equal(totalFinca(p(), 'rosa'), 6600);
-  assert.match(l.intenta('rosa', di('viaje'))!, /promotor/); assert.match(l.intenta('julian', di('finca'))!, /promotor/);
+  assert.match(l.intenta('rosa', di('viaje'))!, /líder/); assert.match(l.intenta('julian', di('finca'))!, /líder/);
   assert.ok(l.intenta('luis', di('finca'))); assert.ok(l.intenta('c0', di('comprador')));
   l.haz('c0', { tipo: 'pagar', pedido: 'p0', a: 'rosa' });
   // Llegó bien: el comprador debe lo que faltaba, no todo otra vez.
@@ -374,4 +374,48 @@ test('un reclamo de la familia del promotor lo decide otro', () => {
   l.haz('pia', { tipo: 'pasar', pedido: 'p0', oferta: 'platano' });
   assert.match(l.intenta('pia', di)!, /familia/);
   l.haz('leo', di);
+});
+
+test('los líderes nombran, sacan y no deciden lo suyo', () => {
+  const l = libreta(), funda: Datos = { tipo: 'persona', nombre: 'pia', celular: '', rol: 'promotor', condiciones: 1, comunidad: { nombre: 'La Loma', lat: 3.9, lon: -76.2 } }, lider: Datos = { tipo: 'papel', rol: 'promotor', condiciones: 1 };
+  l.haz('pia', funda, 'pia');
+  assert.match(l.intenta('otra', funda, 'otra')!, /ya existe/);
+  for (const [id, rol] of [['rosa', 'campesino'], ['julian', 'transportador'], ['ana', 'comprador']] as const) l.persona(id, rol);
+  l.haz('rosa', oferta('platano'));
+  assert.ok(l.intenta('ana', { tipo: 'nombrar', persona: 'ana', si: true }));
+  // Nombrar solo ofrece: hasta aceptar, no puede nada.
+  l.haz('pia', { tipo: 'nombrar', persona: 'rosa', si: true });
+  assert.ok(l.intenta('rosa', { tipo: 'nombrar', persona: 'ana', si: true }));
+  l.haz('rosa', lider);
+  // Solo quien fundó quita líderes, y a un líder no se le saca.
+  assert.ok(l.intenta('rosa', { tipo: 'nombrar', persona: 'pia', si: false }));
+  assert.match(l.intenta('rosa', { tipo: 'sacar', persona: 'pia', si: true })!, /líder/);
+  l.haz('rosa', { tipo: 'parar', oferta: 'platano', motivo: DANINO });
+  assert.match(l.intenta('rosa', { tipo: 'seguir', oferta: 'platano' })!, /otro líder/);
+  l.haz('pia', { tipo: 'seguir', oferta: 'platano' });
+  l.haz('ana', pedido([['platano', 1]]), 'p');
+  l.haz('pia', { tipo: 'nombrar', persona: 'rosa', si: false });
+  assert.deepEqual(l.estado().personas.rosa.roles, ['campesino']);
+  l.haz('pia', { tipo: 'sacar', persona: 'rosa', si: true }); l.haz('pia', { tipo: 'sacar', persona: 'ana', si: true });
+  // Al que lleva se le suelta el viaje que todavía recibe pedidos.
+  l.haz('julian', { tipo: 'tomar', salida: S }); l.haz('pia', { tipo: 'sacar', persona: 'julian', si: true });
+  assert.equal(l.estado().salidas[S].transportador, undefined);
+  l.haz('pia', { tipo: 'sacar', persona: 'julian', si: false });
+  assert.equal(l.estado().ofertas.platano.cantidad, 0);
+  assert.match(l.intenta('rosa', oferta('platano'))!, /te sacó/);
+  // Lo que ya estaba andando se puede terminar.
+  l.haz('ana', { tipo: 'cancelar', pedido: 'p' });
+  l.haz('pia', { tipo: 'sacar', persona: 'rosa', si: false }); l.haz('rosa', oferta('platano'));
+  // Si se va el único líder, no entra cualquiera a mirar los datos: solo quien lleva un mes.
+  l.haz('pia', { tipo: 'borrar' });
+  assert.match(l.intenta('julian', lider)!, /nombrar/);
+  const mes = [...l.hechos, { id: 'tarde', ts: l.hechos[0].ts + 32 * 86400000, autor: 'julian', datos: lider }], r = calcular(mes);
+  assert.deepEqual([r.rechazados.length, r.estado.comunidad?.fundador], [0, 'julian']);
+});
+
+test('un líder metido en el reclamo no lo decide', () => {
+  const l = entregado({ c0: [mal('platano', 1)] }), di = (causa: 'viaje' | 'finca'): Datos => ({ tipo: 'responder', pedido: 'p0', oferta: 'platano', causa });
+  l.haz('pia', { tipo: 'nombrar', persona: 'rosa', si: true }); l.haz('rosa', { tipo: 'papel', rol: 'promotor', condiciones: 1 });
+  assert.match(l.intenta('rosa', di('viaje'))!, /otro líder/);
+  l.haz('rosa', di('finca'));
 });

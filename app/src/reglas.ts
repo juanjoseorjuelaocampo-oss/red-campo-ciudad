@@ -7,7 +7,7 @@ export const CIFRAS = { viaje: 90000, promotor: 20000, entregas: 14, adicional: 
 export type Rol = 'comprador' | 'campesino' | 'transportador' | 'promotor';
 export const DANINO = 'Puede hacer daño';
 export const MOTIVOS = [DANINO, 'Está llegando dañado', 'No es lo que ofreció'];
-export type Lugar = { lat: number; lon: number };
+export type Lugar = { lat: number; lon: number; /** No es el punto exacto, solo la zona. */ aprox?: true };
 const RAD = Math.PI / 180;
 /** Kilómetros en línea recta. */
 export function distancia(a: Lugar, b: Lugar): number {
@@ -19,10 +19,16 @@ export type Persona = { id: string; nombre: string; celular: string;
   rol: Rol; roles: Rol[];
   /** Nombre de la finca, si es distinto al de la persona. Se lee con `nombreFinca`. */
   finca?: string;
-  /** Dónde queda la finca. Solo le llega a transportadores y promotores. */
+  /** Dónde queda la finca. A quien no va a recoger ahí le llega aproximado (`aproximar`). */
   lugar?: Lugar;
   /** Días de la semana en que la finca entrega, 0 es domingo. Sin esto, todos. */
   dias?: number[];
+  /** Desde cuándo está en la comunidad. */
+  desde?: number;
+  /** Un líder le ofreció ser líder y todavía no acepta. */
+  nombrado?: true;
+  /** Un líder lo sacó: termina lo que tiene andando, pero no empieza nada nuevo. */
+  fuera?: true;
   /** Pidió borrar sus datos: queda solo para que las cuentas de los demás cuadren. */
   borrada?: true;
 };
@@ -70,7 +76,13 @@ export type Salida = { id: string; cerrada: boolean; transportador?: string;
   repuesto?: Record<string, number> };
 
 export type Datos =
-  | { tipo: 'persona'; nombre: string; celular: string; rol: Rol; condiciones: number }
+  | { tipo: 'persona'; nombre: string; celular: string; rol: Rol; condiciones: number;
+    /** Solo la primera persona: funda la comunidad y queda de líder. */
+    comunidad?: { nombre: string } & Lugar }
+  /** Un líder ofrece ser líder a otro, que acepta con `papel`. Con `si: false`, quien fundó se lo quita. */
+  | { tipo: 'nombrar'; persona: string; si: boolean }
+  /** Un líder saca a alguien, o lo deja volver. */
+  | { tipo: 'sacar'; persona: string; si: boolean }
   | ({ tipo: 'oferta' } & Omit<Oferta, 'finca' | 'parada'>)
   | { tipo: 'parar'; oferta: string; motivo: string }
   | { tipo: 'seguir'; oferta: string }
@@ -111,6 +123,7 @@ export type Estado = {
   pedidos: Record<string, Pedido>; salidas: Record<string, Salida>;
   /** Recorridos grabados, uno por salida. Se leen con `descodificar`. */
   caminos: Record<string, string>;
+  comunidad?: { nombre: string; fundador?: string };
 };
 
 const HORA = 3600000, DIA = 24 * HORA;
@@ -253,6 +266,23 @@ export const alertas = (e: Estado, comprador: string, ahora: number) =>
   }));
 
 function exige(ok: unknown, mensaje: string): asserts ok { if (!ok) throw new Error(mensaje); }
+/** Cuadros de unos 2 km. Siempre da el mismo punto: repetirlo no ayuda a adivinar el de verdad. */
+export const aproximar = ({ lat, lon }: Lugar): Lugar => ({ lat: Math.round(Math.round(lat / 0.02) * 2) / 100, lon: Math.round(Math.round(lon / 0.02) * 2) / 100, aprox: true });
+export const esLider = (p?: Persona) => !!p?.roles.includes('promotor');
+/** Quien compró, vendió o llevó no decide ese reclamo aunque sea líder. */
+export const interesado = (e: Estado, p: Pedido, i: Item, id: string) => [p.comprador, i.finca, e.salidas[p.salida]?.transportador].includes(id);
+/** Sin líder, lo puede ser quien ya lleva un mes: así nadie entra solo a ver los datos de todos. */
+export const puedeLiderar = (e: Estado, yo: Persona, ts: number) => !esLider(yo) && !yo.fuera && (!!yo.nombrado || (!Object.values(e.personas).some(esLider) && ts - (yo.desde ?? ts) > 30 * DIA));
+function soltarViaje(e: Estado, s: Salida) {
+  const pedidos = pedidosDe(e, s.id), quien = s.transportador!;
+  delete s.transportador; delete s.cupo;
+  if (pedidos.length) (s.antes ??= []).push(quien);
+  // Sin pedidos, el que venga pone su precio. Con pedidos se mantiene: la gente ya contó con ese.
+  else { delete s.valor; delete s.km; }
+  // La plata de los envíos la tiene quien se fue: se la pasa al que lo reemplace, y ese la confirma.
+  for (const p of pedidos) if (p.envio === 'llego') { p.envio = 'dicho'; p.tiene ??= quien; }
+}
+const NUEVO: Datos['tipo'][] = ['oferta', 'pedido', 'tomar', 'papel'];
 function enColombia(l: Lugar) { exige(l.lat > -4.5 && l.lat < 13.5 && l.lon > -82 && l.lon < -66.5, 'Ese lugar no queda en Colombia.'); }
 const entero = (n: unknown): n is number => typeof n === 'number' && Number.isSafeInteger(n) && n > 0;
 
@@ -262,13 +292,20 @@ export function aplicar(e: Estado, { id, ts, autor, datos: d }: Hecho) {
     exige(!e.personas[id], 'Esa persona ya existe.');
     exige(d.nombre.trim(), 'Escribe el nombre.');
     exige(d.condiciones, 'Falta aceptar las condiciones.');
-    e.personas[id] = { id, nombre: d.nombre.trim(), celular: d.celular, rol: d.rol, roles: [d.rol] };
+    if (d.comunidad) {
+      exige(d.rol === 'promotor' && !Object.keys(e.personas).length, 'Esa comunidad ya existe.');
+      exige(d.comunidad.nombre.trim(), 'Escribe el nombre de la comunidad.');
+      enColombia(d.comunidad);
+      e.comunidad = { nombre: d.comunidad.nombre.trim(), fundador: id };
+    }
+    e.personas[id] = { id, nombre: d.nombre.trim(), celular: d.celular, rol: d.rol, roles: [d.rol], desde: ts };
     return;
   }
   const yo = e.personas[autor];
   exige(yo, 'No encontramos a esa persona.');
   exige(!yo.borrada, 'Esa cuenta ya se borró.');
-  const soy = (rol: Rol) => exige(yo.roles.includes(rol), `Esto lo hace el ${rol}.`);
+  exige(!yo.fuera || !NUEVO.includes(d.tipo), 'Un líder te sacó de la comunidad. Termina lo que tienes andando y habla con él.');
+  const soy = (rol: Rol) => exige(yo.roles.includes(rol), `Esto lo hace el ${rol === 'promotor' ? 'líder' : rol}.`);
   const salidaDe = (s: string) => (e.salidas[s] ??= { id: s, cerrada: false, recogidas: [] });
   const pedidoDe = (p: string) => { const x = e.pedidos[p]; exige(x, 'No encontramos ese pedido.'); return x; };
   const revisar = (p: Pedido, m: Malo) => {
@@ -295,7 +332,7 @@ export function aplicar(e: Estado, { id, ts, autor, datos: d }: Hecho) {
     case 'parar': {
       const o = e.ofertas[d.oferta];
       exige(o, 'No encontramos ese producto.');
-      exige(yo.roles.includes('promotor') || o.finca === autor, 'Solo la finca o el promotor pueden parar este producto.');
+      exige(yo.roles.includes('promotor') || o.finca === autor, 'Solo la finca o un líder pueden parar este producto.');
       exige(MOTIVOS.includes(d.motivo), 'Escoge por qué se para.');
       // La finca no puede tapar con otro motivo lo que ya paró el promotor.
       exige(!o.parada || yo.roles.includes('promotor'), 'Ese producto ya está parado.');
@@ -311,6 +348,7 @@ export function aplicar(e: Estado, { id, ts, autor, datos: d }: Hecho) {
     case 'seguir': {
       soy('promotor');
       exige(e.ofertas[d.oferta]?.parada, 'Ese producto no está parado.');
+      exige(e.ofertas[d.oferta].finca !== autor, 'Lo tuyo lo vuelve a abrir otro líder.');
       delete e.ofertas[d.oferta].parada;
       return;
     }
@@ -379,14 +417,8 @@ export function aplicar(e: Estado, { id, ts, autor, datos: d }: Hecho) {
       const s = e.salidas[d.salida];
       if (!yo.roles.includes('promotor')) manejo(d.salida);
       exige(s?.transportador, 'Ese viaje no lo tiene nadie.');
-      exige(!s.recogidas.length, 'Ya se empezó a recoger. Termina el viaje o llama al promotor.');
-      const pedidos = pedidosDe(e, d.salida), quien = s.transportador;
-      delete s.transportador; delete s.cupo;
-      if (pedidos.length) (s.antes ??= []).push(quien);
-      // Sin pedidos, el que venga pone su precio. Con pedidos se mantiene: la gente ya contó con ese.
-      else { delete s.valor; delete s.km; }
-      // La plata de los envíos la tiene quien se fue: se la pasa al que lo reemplace, y ese la confirma.
-      for (const p of pedidos) if (p.envio === 'llego') { p.envio = 'dicho'; p.tiene ??= quien; }
+      exige(!s.recogidas.length, 'Ya se empezó a recoger. Termina el viaje o llama a un líder.');
+      soltarViaje(e, s);
       return;
     }
     case 'dias': {
@@ -396,13 +428,34 @@ export function aplicar(e: Estado, { id, ts, autor, datos: d }: Hecho) {
       return;
     }
     case 'papel': {
-      exige(!yo.roles.includes('promotor') && d.rol !== 'promotor', 'El promotor usa una cuenta aparte.');
       exige(!yo.roles.includes(d.rol), 'Ya tienes ese papel.');
+      exige(d.rol !== 'promotor' || puedeLiderar(e, yo, ts), 'Primero te tiene que nombrar un líder.');
       exige(d.condiciones, 'Falta aceptar las condiciones.');
+      if (d.rol === 'promotor') { delete yo.nombrado; if (e.comunidad) e.comunidad.fundador ??= autor; }
       const nombre = d.nombre?.trim();
       if (d.rol === 'campesino') { exige(nombre, 'Escribe el nombre de la finca.'); yo.finca = nombre; }
       else if (nombre && yo.roles.includes('campesino') && !yo.finca) { yo.finca = yo.nombre; yo.nombre = nombre; }
       yo.roles.push(d.rol);
+      return;
+    }
+    case 'nombrar': case 'sacar': {
+      soy('promotor');
+      const otro = e.personas[d.persona];
+      exige(otro && !otro.borrada && d.persona !== autor, 'No encontramos a esa persona.');
+      if (d.tipo === 'sacar') {
+        exige(!esLider(otro), 'Es líder. Primero hay que quitarle el liderazgo.');
+        if (!d.si) { delete otro.fuera; return; }
+        otro.fuera = true; delete otro.nombrado;
+        for (const o of Object.values(e.ofertas)) if (o.finca === otro.id) o.cantidad = 0;
+        for (const s of Object.values(e.salidas)) if (s.transportador === otro.id && !estaCerrada(e, s.id, ts)) soltarViaje(e, s);
+        return;
+      }
+      if (d.si) { exige(!esLider(otro) && !otro.fuera, 'A esa persona no se le puede nombrar.'); otro.nombrado = true; return; }
+      exige(e.comunidad?.fundador === autor, 'Eso solo lo hace quien fundó la comunidad.');
+      delete otro.nombrado;
+      otro.roles = otro.roles.filter((x) => x !== 'promotor');
+      if (!otro.roles.length) otro.roles = ['comprador'];
+      if (otro.rol === 'promotor') otro.rol = otro.roles[0];
       return;
     }
     case 'perfil': {
@@ -416,7 +469,7 @@ export function aplicar(e: Estado, { id, ts, autor, datos: d }: Hecho) {
     case 'ubicar': {
       soy('campesino');
       enColombia(d);
-      yo.lugar = { lat: d.lat, lon: d.lon };
+      yo.lugar = { lat: d.lat, lon: d.lon, ...(d.aprox && { aprox: true }) };
       return;
     }
     case 'camino': {
@@ -483,9 +536,10 @@ export function aplicar(e: Estado, { id, ts, autor, datos: d }: Hecho) {
       const p = pedidoDe(d.pedido), i = p.items.find((x) => x.oferta === d.oferta);
       exige(i?.reclamo, 'No encontramos ese reclamo.');
       exige(!i.reclamo.causa, 'Ese reclamo ya está resuelto.');
-      exige(!i.reclamo.no?.includes(autor), 'Dijiste que es de tu familia: lo decide otro promotor.');
+      exige(!i.reclamo.no?.includes(autor), 'Dijiste que es de tu familia: lo decide otro líder.');
       // Cada uno solo puede aceptar lo suyo; echarle la culpa a otro lo decide el promotor.
-      exige(yo.roles.includes('promotor') || (d.causa === 'finca' && i.finca === autor) || (d.causa === 'viaje' && e.salidas[p.salida]?.transportador === autor), 'Eso lo decide el promotor.');
+      const suyo = interesado(e, p, i, autor);
+      exige((esLider(yo) && !suyo) || (d.causa === 'finca' && i.finca === autor) || (d.causa === 'viaje' && e.salidas[p.salida]?.transportador === autor), suyo && esLider(yo) ? 'Tú estás en ese caso: lo decide otro líder.' : 'Eso lo decide el líder.');
       if (d.causa === 'comprador') {
         exige(p.pagos[i.finca] !== 'dicho', 'Primero la finca tiene que confirmar lo que ya le pagaron.');
       }
@@ -501,6 +555,7 @@ export function aplicar(e: Estado, { id, ts, autor, datos: d }: Hecho) {
     }
     case 'borrar': {
       e.personas[autor] = { id: autor, nombre: BORRADA, celular: '', rol: yo.rol, roles: [], borrada: true };
+      if (e.comunidad?.fundador === autor) { const otro = Object.values(e.personas).find(esLider)?.id; if (otro) e.comunidad.fundador = otro; else delete e.comunidad.fundador; }
       for (const o of Object.values(e.ofertas)) if (o.finca === autor) { o.cantidad = 0; delete o.foto; }
       for (const s of Object.values(e.salidas)) if (s.transportador === autor) {
         delete e.caminos[s.id];

@@ -2,7 +2,7 @@ import { File, Paths } from 'expo-file-system';
 import * as ImagePicker from 'expo-image-picker';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { Platform } from 'react-native';
-import { SERVIDOR } from './red.ts';
+import { rutaFoto } from './red.ts';
 
 const enNavegador = new Map<string, string>();
 const archivo = (id: string) => new File(Paths.document, `${id}.jpg`);
@@ -24,7 +24,7 @@ export async function tomarFoto(id: string): Promise<{ ok?: true; aviso?: string
   } catch { return { aviso: 'No se pudo tomar la foto. Intenta otra vez.' }; }
 }
 export const verFoto = (id: string) =>
-  Platform.OS === 'web' ? enNavegador.get(id) ?? `${SERVIDOR}/foto/${id}` : archivo(id).exists ? archivo(id).uri : `${SERVIDOR}/foto/${id}`;
+  Platform.OS === 'web' ? enNavegador.get(id) ?? rutaFoto(id) : archivo(id).exists ? archivo(id).uri : rutaFoto(id);
 export function borrarFoto(id: string) { if (Platform.OS === 'web') enNavegador.delete(id); else if (archivo(id).exists) archivo(id).delete(); }
 export async function bytesFoto(id: string): Promise<ArrayBuffer | undefined> {
   if (Platform.OS === 'web') { const u = enNavegador.get(id); return u ? (await fetch(u)).arrayBuffer() : undefined; }

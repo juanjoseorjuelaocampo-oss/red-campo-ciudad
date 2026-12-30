@@ -98,8 +98,9 @@ function Paso({ salida }: { salida: Salida }) {
     return <Pantalla {...base} titulo={nombreFinca(estado, finca)} sub={`Recoger, parada ${fincas.filter((f) => salida.recogidas.includes(f)).length + 1} de ${fincas.length}`} mapa={mapa}
       pie={<Boton icono="listo" onPress={async () => { if (await hacer({ tipo: 'recoger', salida: salida.id, finca, rechazados })) setRechazados([]); }}>Ya recogí</Boton>}>
       {avance}
-      {lugar || estado.personas[finca].celular ? <Juntos>
-        {lugar ? <Boton suave icono="punto" onPress={() => Linking.openURL(`https://www.google.com/maps/dir/?api=1&destination=${lugar.lat},${lugar.lon}`).catch(() => {})}>Cómo llegar</Boton> : null}
+      {lugar?.aprox ? <T p={700}>El mapa muestra solo la zona. Con señal te llega el punto exacto.</T> : null}
+      {(lugar && !lugar.aprox) || estado.personas[finca].celular ? <Juntos>
+        {lugar && !lugar.aprox ? <Boton suave icono="punto" onPress={() => Linking.openURL(`https://www.google.com/maps/dir/?api=1&destination=${lugar.lat},${lugar.lon}`).catch(() => {})}>Cómo llegar</Boton> : null}
         {estado.personas[finca].celular ? <Contacto celular={estado.personas[finca].celular} /> : null}</Juntos> : null}
       {Object.entries(suma).map(([k, i]) => <Caja key={k}><Entre a={i.nombre} b={cuanto(i.q, i.medida)} fuerte />
         <Casilla marcada={rechazados.includes(k)} onCambio={(v) => setRechazados(v ? [...rechazados, k] : rechazados.filter((x) => x !== k))}>Está mal, no lo cargo</Casilla></Caja>)}
@@ -129,10 +130,10 @@ function Paso({ salida }: { salida: Salida }) {
   const malos = reclamosDe(estado).filter(({ p: x, r }) => x.salida === salida.id && !r.causa), debo = Object.entries(danos(estado, salida.id));
   const llego = pedidos.filter((x) => x.envio === 'llego'), falta = pedidos.filter((x) => x.envio !== 'llego'), recibido = llego.length * valor;
   return <Pantalla {...base} titulo={`${plata(Math.max(0, recibido - CIFRAS.promotor))} son tuyos`} sub={`Viaje completo, ${n} entregas`}>
-    <Entre a={`Envíos que te llegaron, ${llego.length} de ${n}`} b={plata(recibido)} /><Entre a="Entrégale al promotor" b={plata(CIFRAS.promotor)} />
-    <T>{`El viaje vale ${plata(cuenta.costo)}: ${plata(cuenta.costo - CIFRAS.promotor)} tuyos y ${plata(CIFRAS.promotor)} del promotor.`}</T>
+    <Entre a={`Envíos que te llegaron, ${llego.length} de ${n}`} b={plata(recibido)} /><Entre a="Entrégale al líder" b={plata(CIFRAS.promotor)} />
+    <T>{`El viaje vale ${plata(cuenta.costo)}: ${plata(cuenta.costo - CIFRAS.promotor)} tuyos y ${plata(CIFRAS.promotor)} del líder.`}</T>
     {malos.map(({ p: x, i }) => <Reclamo key={x.id + i.oferta} quien={estado.personas[x.comprador].nombre} item={i}>
-      <Boton suave onPress={() => hacer({ tipo: 'responder', pedido: x.id, oferta: i.oferta, causa: 'viaje' })}>Se dañó en el viaje</Boton><T>Si no fue así, lo revisa el promotor.</T></Reclamo>)}
+      <Boton suave onPress={() => hacer({ tipo: 'responder', pedido: x.id, oferta: i.oferta, causa: 'viaje' })}>Se dañó en el viaje</Boton><T>Si no fue así, lo revisa un líder.</T></Reclamo>)}
     {debo.map(([f, valor]) => <Caja key={f}><Entre a={`Págale a ${nombreFinca(estado, f)}`} b={plata(valor)} fuerte /><T>Por lo que se dañó en el viaje. Nunca pagas más de la mitad de lo que ganas.</T><Contacto celular={estado.personas[f].celular} /></Caja>)}
     {falta.length ? <T t={20} p={800}>Te falta cobrar</T> : null}
     <View style={{ gap: 12 }}>{falta.map((x) => <Caja key={x.id} icono="plata" titulo={estado.personas[x.comprador].nombre} dato={plata(valor)}><T>{x.tiene ? `Lo tiene ${estado.personas[x.tiene].nombre}, que iba a hacer este viaje. Pídeselo.` : x.envio === 'dicho' ? 'Dice que ya te pagó.' : 'Todavía no dice que pagó.'}</T>

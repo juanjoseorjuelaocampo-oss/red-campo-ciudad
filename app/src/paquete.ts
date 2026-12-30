@@ -5,7 +5,9 @@
 // Quien los lleva no los puede leer ni cambiar. Repetirlos no hace daño: cada hecho tiene su id.
 
 /** `n`: hora en que se cerró. El más nuevo reemplaza al viejo. `caja`: base64 de iv (12) + cifrado + sello (16), AES-256-GCM. */
-export type Ida = { persona: string; n: number; caja: string };
+export type Ida = { persona: string; n: number; caja: string;
+  /** La comunidad a la que va. Solo la puede entregar un vecino de la misma. */
+  com?: string };
 /** `de`: el `n` de la ida que contesta. `version`: para no bajar otra vez lo mismo. */
 export type Vuelta = Ida & { de: number; version: string };
 export type Paquete = { v: 1; idas: Ida[]; vueltas: Vuelta[] };
@@ -30,7 +32,7 @@ export function leerPaquete(texto: string): Paquete {
   let x: Paquete;
   try { x = JSON.parse(texto); } catch { throw malo; }
   if (x?.v !== 1 || !Array.isArray(x.idas) || !Array.isArray(x.vueltas) || x.idas.length > MAX_LLEVO + 1 || x.vueltas.length > MAX_LLEVO + 1 || !x.idas.every(esIda) || !x.vueltas.every(esVuelta)) throw malo;
-  return { v: 1, idas: x.idas.map(({ persona, n, caja }) => ({ persona, n, caja })), vueltas: x.vueltas.map(({ persona, n, caja, de, version }) => ({ persona, n, caja, de, version })) };
+  return { v: 1, idas: x.idas.map(({ persona, n, caja, com }) => ({ persona, n, caja, ...(typeof com === 'string' && UUID.test(com) && { com }) })), vueltas: x.vueltas.map(({ persona, n, caja, de, version }) => ({ persona, n, caja, de, version })) };
 }
 
 /** El reloj de quien la cerró, o el de este celular, está mal: no se puede saber cuál es más nueva. */

@@ -9,8 +9,8 @@ import { Boton, C, Campo, Casilla, Cuadros, Pantalla, Preguntas, T, type Pregunt
 import { INICIO, PAPEL } from './index.tsx';
 
 /** Sube cuando cambie el texto: queda guardado qué versión aceptó cada quien. Borrador sin revisar por abogado, ver CLAUSULAS.md. */
-export const CONDICIONES = 3;
-export const ROLES: Record<string, Rol> = { 'Comprar': 'comprador', 'Vender lo de mi finca': 'campesino', 'Llevar la carga': 'transportador', 'Ser el promotor': 'promotor' };
+export const CONDICIONES = 4;
+export const ROLES: Record<string, Rol> = { 'Comprar': 'comprador', 'Vender lo de mi finca': 'campesino', 'Llevar la carga': 'transportador', 'Ser el líder': 'promotor' };
 const TEXTO: Record<Rol, { titulo: string; puntos: [Dibujo, string, string][] }> = {
   comprador: { titulo: 'Antes de comprar', puntos: [
     ['mata', 'Le compras a la finca, no a la app', 'La finca responde por lo que vende.'],
@@ -27,7 +27,7 @@ const TEXTO: Record<Rol, { titulo: string; puntos: [Dibujo, string, string][] }>
     ['caja', 'Cuidas la carga', 'Desde que la recoges hasta que la entregas.'],
     ['plata', 'Lo que se dañe lo pagas tú', 'Máximo la mitad de lo que ganas en ese viaje.'],
     ['ojo', 'Puedes decir que no al recoger', 'Si algo está dañado o mal empacado, avisa antes de cargarlo.']] },
-  promotor: { titulo: 'Antes de ayudar en la vereda', puntos: [
+  promotor: { titulo: 'Antes de ser líder', puntos: [
     ['gente', 'Ves los datos de la gente', 'Nombres, teléfonos y pagos. Úsalos solo para resolver un problema del viaje.'],
     ['plata', 'No guardas la plata de nadie', 'El pago lo confirma quien lo recibe, no tú.'],
     ['candado', 'Recuperas cuentas solo en persona', 'Nunca mandes el código por mensaje ni se lo des a otra persona.'],
@@ -48,25 +48,25 @@ export function Condiciones({ rol, ocupado, onAceptar, onAtras }: { rol: Rol; oc
 }
 
 export default function Nueva() {
-  const { registrar, entrar, invitacion } = useDatos();
-  const { google, nombre: suNombre = '' } = useLocalSearchParams<{ google?: string; nombre?: string }>();
-  const [codigo, setCodigo] = useState(invitacion), [creando, setCreando] = useState(false);
-  const [quiere, setQuiere] = useState(''), [nombre, setNombre] = useState(suNombre.slice(0, 40)), [celular, setCelular] = useState('');
+  const { registrar, entrar, comunidad } = useDatos();
+  // `funda`, `lat` y `lon` llegan de fundar.tsx: quien crea la comunidad queda de líder.
+  const { google, nombre: suNombre = '', funda, lat, lon } = useLocalSearchParams<{ google?: string; nombre?: string; funda?: string; lat?: string; lon?: string }>();
+  const [creando, setCreando] = useState(false);
+  const [quiere, setQuiere] = useState(funda ? 'Ser el líder' : ''), [nombre, setNombre] = useState(suNombre.slice(0, 40)), [celular, setCelular] = useState('');
   const [lee, setLee] = useState(false), [volvio, setVolvio] = useState(false);
   const rol: Rol | undefined = ROLES[quiere];
   const suyo = rol === 'campesino' ? '¿Cómo se llama la finca?' : '¿Cómo te llamas?';
   const lista: Pregunta[] = [
-    { corto: 'Papel', icono: 'gente', pregunta: '¿Qué vas a hacer?', toca: true, dato: quiere, ver: (sigue) => <Cuadros titulo="¿Qué vas a hacer?" opciones={Object.entries(ROLES).map(([t, r]) => [PAPEL[r], t])} valor={quiere}
-      onCambio={(v) => { setQuiere(v); if (google) setNombre(ROLES[v] === 'campesino' ? '' : suNombre.slice(0, 40)); sigue(); }} /> },
+    ...(funda ? [] : [{ corto: 'Papel', icono: 'gente' as const, pregunta: '¿Qué vas a hacer?', toca: true, dato: quiere, ver: (sigue: () => void) => <Cuadros titulo="¿Qué vas a hacer?" opciones={Object.entries(ROLES).filter(([, r]) => !SERVIDOR || r !== 'promotor').map(([t, r]) => [PAPEL[r], t])} valor={quiere}
+      onCambio={(v) => { setQuiere(v); if (google) setNombre(ROLES[v] === 'campesino' ? '' : suNombre.slice(0, 40)); sigue(); }} /> }]),
     { corto: 'Nombre', icono: 'gente', pregunta: suyo, dato: nombre.trim(), ver: () => <Campo solo titulo={suyo} value={nombre} onChangeText={setNombre} maxLength={40} /> },
     { corto: 'Celular', icono: 'llamar', pregunta: '¿Cuál es tu celular?', dato: celular || 'Sin celular', ver: () => <><Campo solo titulo="¿Cuál es tu celular?" value={celular} onChangeText={setCelular} keyboardType="phone-pad" maxLength={15} placeholder="300 000 0000" /><T>Si no quieres, déjalo vacío.</T></> },
-    ...(SERVIDOR ? [{ corto: 'Invitación', icono: 'candado' as const, pregunta: 'Tu código de invitación', dato: codigo.trim(), ver: () => <><Campo solo titulo="Tu código de invitación" value={codigo} onChangeText={setCodigo} autoCapitalize="none" autoCorrect={false} maxLength={40} />{rol === 'promotor' ? null : <T>Te lo da el promotor.</T>}</> }] : []),
   ];
-  if (!lee || !rol) return <Preguntas lista={lista} empieza={volvio ? lista.at(-1)!.corto : undefined} titulo="" onFin={() => setLee(true)} />;
+  if (!lee || !rol) return <Preguntas lista={lista} empieza={volvio ? lista.at(-1)!.corto : undefined} titulo="" encima={funda || comunidad ? <T c={C.gris} p={700}>{funda ? `Vas a crear ${funda}` : `Te unes a ${comunidad!.nombre}`}</T> : undefined} onFin={() => setLee(true)} />;
   const crear = async () => {
     setCreando(true);
-    const id = await registrar({ tipo: 'persona', nombre, celular, rol, condiciones: CONDICIONES }, codigo, !!google);
-    if (id) { entrar(id); router.replace(INICIO[rol]); } else setCreando(false);
+    const id = await registrar({ tipo: 'persona', nombre, celular, rol, condiciones: CONDICIONES, ...(funda && { comunidad: { nombre: funda, lat: Number(lat), lon: Number(lon) } }) }, !!google);
+    if (id) { entrar(id); router.dismissTo('/'); router.push(INICIO[rol]); } else setCreando(false);
   };
   return <Condiciones rol={rol} ocupado={creando} onAceptar={crear} onAtras={() => { setVolvio(true); setLee(false); }} />;
 }

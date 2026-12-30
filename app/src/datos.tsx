@@ -10,7 +10,7 @@ import { pedirGoogle } from './google';
 import { MAX_PAQUETE, malaHora, juntar, leerPaquete, sello, type Llevo, type Paquete } from './paquete.ts';
 import { diasQueEspero, recordatorios } from './recordatorios.ts';
 import { compartiendo, cuandoSeMueva, dejar, porDonde } from './recorrido.ts';
-import { NoAceptado, SERVIDOR, borrarLlave, entrarGoogle, guardarLlave, leerLlave, mandarSobres, pedirCodigo, recuperarCuenta, sincronizar, subirFoto, type Cuenta, type Respuesta, type Viene } from './red.ts';
+import { NoAceptado, SERVIDOR, borrarLlave, entrarGoogle, guardarLlave, leerLlave, mandarSobres, pedirCodigo, recuperarCuenta, sincronizar, subirFoto, usarComunidad, type Comunidad, type Cuenta, type Respuesta, type Viene } from './red.ts';
 import { calcular, salidasAbiertas, type Datos, type Estado, type Hecho, type Persona, type Rol } from './reglas.ts';
 import { abrir, cerrar } from './sobre.ts';
 
@@ -22,9 +22,11 @@ type Valor = {
   estado: Estado; yo?: Persona; mias: string[]; 
   /** Escoge la cuenta y el papel que se va a usar. Una persona puede tener varios. */
   entrar: (id: string, rol?: Rol) => void;
-  /** Crea una cuenta en este celular. Con servidor, hace falta señal esa única vez. */
-  registrar: (datos: NuevaPersona, invitacion: string, conGoogle?: boolean) => Promise<string | undefined>;
-  /** El promotor saca un código para que alguien abra su cuenta en otro celular. Necesita señal. */
+  /** La comunidad de este celular. Se escoge antes de tener cuentas. */
+  comunidad?: Comunidad; elegirComunidad: (c: Comunidad) => Promise<boolean>;
+  /** Crea una cuenta en este celular. Con `datos.comunidad`, la funda. Con servidor, hace falta señal esa única vez. */
+  registrar: (datos: NuevaPersona, conGoogle?: boolean) => Promise<string | undefined>;
+  /** El líder saca un código para que alguien abra su cuenta en otro celular. Necesita señal. */
   codigoPara: (persona: string) => Promise<string | undefined>;
   recuperar: (codigo: string) => Promise<boolean>;
   /** Abre la cuenta de ese Google. Si todavía no hay, devuelve el nombre para crearla con `registrar`. */
@@ -34,7 +36,7 @@ type Valor = {
   error?: string; limpiarError: () => void; borrarTodo: () => Promise<void>;
   /** Lo guardado que todavía no llega al servidor. */
   porEnviar: Set<string>; sinSenal: boolean;
-  avisos: Aviso[]; quitarAviso: (id: string) => void; invitacion: string;
+  avisos: Aviso[]; quitarAviso: (id: string) => void;
   carrito: Record<string, number>; ponerEnCarrito: (oferta: string, cantidad: number) => void; vaciarCarrito: () => void;
   diaElegido?: string; elegirDia: (dia: string) => void;
   /** Lo que se le pasa a otro celular cuando no hay internet: lo mío pendiente y lo que llevo de otros. */
@@ -73,6 +75,7 @@ export function Datos({ children, cargando }: { children: ReactNode; cargando: (
   const cuentas = useRef<Cuenta[]>([]);
   const intento = useRef<Cuenta>(null);
   const llaveNueva = useRef<string>(null);
+  const miComunidad = useRef<string>(undefined);
   const google = useRef<string>(null);
   const fila = useRef<Promise<unknown>>(Promise.resolve());
   const hablando = useRef(false), otraVez = useRef(false);
@@ -84,7 +87,8 @@ export function Datos({ children, cargando }: { children: ReactNode; cargando: (
   const [porEnviar, setPorEnviar] = useState(new Set<string>());
   const [sinSenal, setSinSenal] = useState(false);
   const [avisos, setAvisos] = useState<Aviso[]>([]);
-  const [invitacion, setInvitacion] = useState('');
+  const [comunidad, setComunidad] = useState<Comunidad>();
+  const fundando = useRef<string>(null);
   const [diaElegido, elegirDia] = useState<string>();
   const [carrito, setCarrito] = useState<Record<string, number>>({});
   const [llevo, setLlevo] = useState(0);
@@ -156,7 +160,7 @@ export function Datos({ children, cargando }: { children: ReactNode; cargando: (
   /** Con señal, entrega lo que llevo de otros y guarda sus respuestas. Si falla, se intenta después sin decir nada. */
   const llevar = useCallback(async () => {
     try {
-      const c = cuentas.current[0], lista = await loLlevado();
+      const c = cuentas.current[0], lista = (await loLlevado()).filter((l) => l.ida.com === miComunidad.current);
       if (!c || !lista.length || (Date.now() - subido.current < CADA_CUANTO && lista.every((l) => l.vuelta?.de === l.ida.n))) return;
       subido.current = Date.now();
       // shortcut: sube y baja todo de una vez; si con poca señal no alcanza el tiempo, mandar de a pocas.
@@ -176,6 +180,7 @@ export function Datos({ children, cargando }: { children: ReactNode; cargando: (
     } catch {}
   }, [enTurno, loLlevado]);
 
+  const entrarA = (c?: Comunidad) => { miComunidad.current = c?.id; usarComunidad(c?.id); setComunidad(c); };
   const hablarRef = useRef<() => void>(undefined);
   const hablar = useCallback(async () => {
     if (!SERVIDOR || !cuentas.current.length) return;
@@ -212,7 +217,11 @@ export function Datos({ children, cargando }: { children: ReactNode; cargando: (
       db.current = b;
       const ids = (await b.getAllAsync<{ id: string }>('SELECT id FROM mias')).map((x) => x.id);
       for (const id of ids) { const llave = await leerLlave(id); if (llave) cuentas.current.push({ id, llave }); }
-      setInvitacion((await b.getFirstAsync<{ v: string }>(`SELECT v FROM ajustes WHERE k = 'invitacion'`))?.v ?? '');
+      const c = (await b.getFirstAsync<{ v: string }>(`SELECT v FROM ajustes WHERE k = 'comunidad'`))?.v;
+      if (c) entrarA(JSON.parse(c));
+      // La app se cerró sin saber si la cuenta quedó: al volver a intentar es la misma, no otra.
+      const medio = (await b.getFirstAsync<{ v: string }>(`SELECT v FROM ajustes WHERE k = 'intento'`))?.v;
+      if (medio) { const { id, funda } = JSON.parse(medio), llave = await leerLlave(id); if (llave) { intento.current = { id, llave }; fundando.current = funda ?? null; } }
       setMias(ids);
       await leer();
       setLlevo((await loLlevado()).length);
@@ -226,7 +235,7 @@ export function Datos({ children, cargando }: { children: ReactNode; cargando: (
   }, [hablar, leer, loLlevado]);
 
   useEffect(() => { if (estado) programar(recordatorios(estado, mias, Date.now())); }, [estado, mias]);
-  // Si el viaje ya no es de este celular (lo soltó, o el promotor buscó a otro), se apaga el GPS.
+  // Si el viaje ya no es de este celular (lo soltó, o el líder buscó a otro), se apaga el GPS.
   useEffect(() => { const s = compartiendo(), t = s && estado?.salidas[s]?.transportador; if (estado && s && !(t && mias.includes(t))) dejar(s); }, [estado, mias]);
   const espero = estado ? JSON.stringify(diasQueEspero(estado, mias, Date.now())) : '';
   useEffect(() => { if (espero) esperar(JSON.parse(espero)); }, [espero]);
@@ -244,6 +253,16 @@ export function Datos({ children, cargando }: { children: ReactNode; cargando: (
     llaveNueva.current = null; setError(undefined);
     await hablar();
   }, [hablar]);
+
+  /** Cambia de comunidad y borra lo que quedaba de la anterior. Solo sin cuentas: así no se pierde nada de nadie. */
+  const cambiarA = useCallback((c: Comunidad) => enTurno(async () => {
+    const b = db.current!;
+    if ((await b.getAllAsync('SELECT id FROM mias')).length) return false;
+    // Lo que se lleva de otros se queda: es de ellos.
+    await b.withTransactionAsync(async () => { await b.execAsync('DELETE FROM hechos; DELETE FROM avisos; DELETE FROM fotos; DELETE FROM ajustes;'); await ajustar('comunidad', JSON.stringify(c)); });
+    entrarA(c); setAvisos([]); setViene({}); mostrar([]);
+    return true;
+  }), [enTurno, mostrar]);
 
   const valor = useMemo<Valor | null>(() => {
     if (!estado) return null;
@@ -266,28 +285,42 @@ export function Datos({ children, cargando }: { children: ReactNode; cargando: (
       return true;
     });
     return {
-      estado, mias, error, porEnviar, sinSenal, avisos, invitacion, limpiarError: () => setError(undefined),
+      estado, mias, error, porEnviar, sinSenal, avisos, comunidad, limpiarError: () => setError(undefined),
       yo: yo && estado.personas[yo] ? { ...estado.personas[yo], rol: rol && estado.personas[yo].roles.includes(rol) ? rol : estado.personas[yo].rol } : undefined,
       entrar: (id, r) => { setYo(id); setRol(r); setCarrito({}); setError(undefined); hablar(); },
       hacer: async (datos, autor = yo ?? '', id = nuevoId()) => { const ok = await guardar(datos, autor, id); if (ok) hablar(); return ok; },
-      registrar: async (datos, codigo, conGoogle) => {
+      elegirComunidad: async (c) => {
+        try {
+          setError(undefined);
+          if (c.id === comunidad?.id) return true; // Con lo que quedó a medias: así un reintento no crea otra cuenta.
+          if (!await cambiarA(c)) { setError('Este celular ya tiene una cuenta en otra comunidad.'); return false; }
+          intento.current = null; fundando.current = null; llaveNueva.current = null; google.current = null;
+          return true;
+        } catch { setError(NO_GUARDO); return false; }
+      },
+      registrar: async (datos, conGoogle) => {
         // Si se cayó la señal sin saber si la cuenta quedó, se reintenta la misma: así no sale repetida.
         const cuenta = (intento.current ??= { id: nuevoId(), llave: nuevaLlave() });
+        const funda = datos.comunidad && { id: (fundando.current ??= nuevoId()), nombre: datos.comunidad.nombre.trim() };
         try {
+          if (funda && mias.length) { setError('Este celular ya tiene una cuenta en otra comunidad.'); return; }
+          if (funda) usarComunidad(funda.id);
           if (SERVIDOR) {
             await guardarLlave(cuenta.id, cuenta.llave);
-            const r = await sincronizar([{ ...cuenta, invitacion: codigo.trim(), ...(conGoogle && google.current && { google: google.current }) }], [{ id: cuenta.id, autor: '', datos }]);
+            await ajustar('intento', JSON.stringify({ id: cuenta.id, funda: fundando.current ?? undefined }));
+            const r = await sincronizar([{ ...cuenta, ...(conGoogle && google.current && { google: google.current }) }], [{ id: cuenta.id, autor: '', datos }], undefined, undefined, funda && '/fundar');
             if (r.rechazados.length) { setError(r.rechazados[0].motivo); return; }
+            if (funda) await cambiarA(funda);
             // Lo que venga de un vecino desde antes de esta cuenta ya es viejo.
             if (r.n) await enTurno(() => ajustar('n', String(r.n)));
-            if (datos.rol !== 'promotor') { await ajustar('invitacion', codigo.trim()); setInvitacion(codigo.trim()); }
           }
         } catch (x) { setError(sinRed(x, 'Para crear la cuenta hace falta señal, solo esta vez. Intenta otra vez.')); return; }
+        finally { usarComunidad(miComunidad.current); }
         if (!await guardar(datos, '', cuenta.id, SERVIDOR ? 1 : 0)) return;
-        intento.current = null; google.current = null;
+        intento.current = null; google.current = null; fundando.current = null;
         if (SERVIDOR) cuentas.current.push(cuenta);
         setMias((m) => [...m, cuenta.id]);
-        await db.current!.runAsync(`DELETE FROM ajustes WHERE k = 'version'`);
+        await db.current!.runAsync(`DELETE FROM ajustes WHERE k IN ('version', 'intento')`);
         await ajustar('cuentasDesde', String(Date.now()));
         hablar();
         return cuenta.id;
@@ -317,7 +350,7 @@ export function Datos({ children, cargando }: { children: ReactNode; cargando: (
         await db.current!.execAsync('DELETE FROM hechos; DELETE FROM mias; DELETE FROM fotos; DELETE FROM avisos; DELETE FROM ajustes; DELETE FROM llevo;');
         await Storage.clear(); // los caminos a medio grabar
         setLlevo(0); subido.current = 0;
-        cuentas.current = []; setMias([]); setYo(undefined); setCarrito({}); setAvisos([]); mostrar([]);
+        cuentas.current = []; entrarA(); setMias([]); setYo(undefined); setCarrito({}); setAvisos([]); mostrar([]);
       }),
       llevo, viene,
       armarPaquete: () => enTurno(async () => {
@@ -326,7 +359,7 @@ export function Datos({ children, cargando }: { children: ReactNode; cargando: (
         if (SERVIDOR && c.length) {
           const persona = c[0].id, n = Date.now(), version = (await db.current!.getFirstAsync<{ v: string }>(`SELECT v FROM ajustes WHERE k = 'version'`))?.v;
           const cuerpo = { personas: c.map(({ id, llave }) => ({ id, llave })), hechos: hechos.current.filter((h) => !h.enviado).slice(0, 100).map(({ id, autor, datos }) => ({ id, autor, datos })), version };
-          mia = [{ persona, n, caja: await cerrar(c[0].llave, JSON.stringify(cuerpo), sello('ida', { persona, n })) }];
+          mia = [{ persona, n, ...(miComunidad.current && { com: miComunidad.current }), caja: await cerrar(c[0].llave, JSON.stringify(cuerpo), sello('ida', { persona, n })) }];
         }
         const armar = () => JSON.stringify({ v: 1, idas: [...mia, ...lista.map((l) => l.ida)], vueltas: lista.flatMap((l) => (l.vuelta ? [l.vuelta] : [])) } satisfies Paquete);
         let texto = armar();
@@ -349,6 +382,9 @@ export function Datos({ children, cargando }: { children: ReactNode; cargando: (
             const desde = Number((await db.current!.getFirstAsync<{ v: string }>(`SELECT v FROM ajustes WHERE k = 'cuentasDesde'`))?.v ?? 0);
             if ((await asentar(r, r.recibidos, v.de <= desde ? 0 : v.n)).cambio) novedades = true;
           }
+          // Lo de otra comunidad no lo puede entregar este celular: mejor decirlo que guardarlo para nada.
+          const ajenas = p.idas.length; p.idas = p.idas.filter((i) => i.com === miComunidad.current);
+          const deOtra = ajenas > p.idas.length;
           const personas = await enTurno(async () => {
             const b = db.current!, juntos = juntar(await loLlevado(), p, (await b.getAllAsync<{ id: string }>('SELECT id FROM mias')).map((x) => x.id), Date.now());
             await b.withTransactionAsync(async () => {
@@ -357,7 +393,7 @@ export function Datos({ children, cargando }: { children: ReactNode; cargando: (
             });
             return juntos.length;
           });
-          setLlevo(personas); setError(p.idas.some((i) => malaHora(i.n, Date.now())) ? 'No se guardó todo. Revisen la fecha y la hora de los dos celulares.' : undefined);
+          setLlevo(personas); setError(p.idas.some((i) => malaHora(i.n, Date.now())) ? 'No se guardó todo. Revisen la fecha y la hora de los dos celulares.' : deOtra ? 'Eso es de otra comunidad y este celular no lo puede enviar. Busquen a un vecino de la misma.' : undefined);
           hablar();
           return { novedades, personas };
         } catch (x) { setError(x instanceof Error && x.message.startsWith('Ese archivo') ? x.message : NO_GUARDO); }
@@ -366,7 +402,7 @@ export function Datos({ children, cargando }: { children: ReactNode; cargando: (
       diaElegido, elegirDia, carrito, vaciarCarrito: () => setCarrito({}),
       ponerEnCarrito: (o, n) => setCarrito((c) => { const { [o]: _, ...resto } = c; return n > 0 ? { ...resto, [o]: n } : resto; }),
     };
-  }, [estado, error, yo, rol, mias, carrito, diaElegido, porEnviar, sinSenal, avisos, invitacion, llevo, viene, enTurno, mostrar, hablar, asentar, loLlevado, abrirCuenta]);
+  }, [estado, error, yo, rol, mias, carrito, diaElegido, porEnviar, sinSenal, avisos, comunidad, llevo, viene, enTurno, cambiarA, mostrar, hablar, asentar, loLlevado, abrirCuenta]);
 
   return valor ? <Contexto value={valor}>{children}</Contexto> : cargando(fallo);
 }

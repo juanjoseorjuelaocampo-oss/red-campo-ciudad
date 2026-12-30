@@ -25,9 +25,10 @@ export default function Cuenta() {
       </Pressable>
       <Juntos>
         {yo.rol === 'comprador' && pedidosMios(estado, id).length ? <Acceso icono="caja" titulo="Pedidos" onPress={() => router.push('/pedidos')} /> : null}
-        {yo.roles.includes('promotor') || yo.roles.length >= 3 ? null : <Acceso icono="mas" titulo="Hacer otra cosa" onPress={() => router.push({ pathname: '/papel', params: { id } })} />}
+        {yo.fuera || yo.roles.filter((x) => x !== 'promotor').length >= 3 ? null : <Acceso icono="mas" titulo="Hacer otra cosa" onPress={() => router.push({ pathname: '/papel', params: { id } })} />}
         {SERVIDOR ? <Acceso icono="pasar" titulo="Pasar datos a un vecino" onPress={() => router.push('/vecino')} /> : null}
       </Juntos>
+      {estado.comunidad ? <Ir icono="gente" titulo={estado.comunidad.nombre} sub="Tu comunidad" onPress={() => router.push('/comunidad')} /> : null}
       <View><T t={18} p={800} accessibilityRole="header">Tus datos</T>
         <Ir icono="candado" titulo="Qué hacemos con tus datos" onPress={() => router.push('/privacidad')} />
         {SERVIDOR ? <Ir icono="celular" titulo="Ya tenía cuenta en otro celular" onPress={() => router.push('/recuperar')} /> : null}

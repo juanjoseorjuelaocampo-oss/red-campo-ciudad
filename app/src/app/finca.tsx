@@ -33,7 +33,7 @@ export default function Finca() {
         </Caja>;
       })}
       {malos.map(({ p, i }) => <Reclamo key={p.id + i.oferta} quien={estado.personas[p.comprador].nombre} item={i}>
-        <Boton suave onPress={() => hacer({ tipo: 'responder', pedido: p.id, oferta: i.oferta, causa: 'finca' })}>Salió así de la finca</Boton><T>Si no fue así, lo revisa el promotor.</T></Reclamo>)}
+        <Boton suave onPress={() => hacer({ tipo: 'responder', pedido: p.id, oferta: i.oferta, causa: 'finca' })}>Salió así de la finca</Boton><T>Si no fue así, lo revisa un líder.</T></Reclamo>)}
       {reponen.map(({ s, valor }) => { const t = estado.personas[estado.salidas[s].transportador!]; return <Caja key={s}><Entre a={`${t.nombre} te debe por lo dañado`} b={plata(valor)} fuerte /><T>{`Viaje del ${elDia(s)}.`}</T>
         <Contacto celular={t.celular} /><Boton onPress={() => hacer({ tipo: 'repuesto', salida: s, valor })}>Ya me llegó</Boton></Caja>; })}
       {devolver.map((p) => <Caja key={p.id} aviso><Entre a={`Devuélvele a ${estado.personas[p.comprador].nombre}`} b={plata(devuelve(p, id))} fuerte /><T>Ya te había pagado lo que salió malo. Se cierra cuando confirme.</T><Contacto celular={estado.personas[p.comprador].celular} /></Caja>)}
@@ -47,7 +47,7 @@ export default function Finca() {
         </Caja>)}
       </View> : null}
       {ofertas.length ? <View>{ofertas.map((o) => <Ir key={o.id} titulo={[o.producto, o.variedad].filter(Boolean).join(', ')} antes={<Retrato nombre={o.producto} t={32} />}
-        sub={o.parada ? `Parado: ${o.parada[0].toLowerCase()}${o.parada.slice(1)}. El promotor puede volver a abrirlo` : !o.cantidad ? 'No lo estás ofreciendo' : o.hasta && o.hasta < hoy(ahora) ? 'Se acabó la cosecha' : !semanas.some((s) => enFecha(o, s)) ? `Lista desde el ${elDia(o.desde ?? hoy(ahora))}` : semanas.filter((s) => enFecha(o, s)).map((s) => `Quedan ${quedan(estado, o.id, s)} para el ${diaCorto(s)}`).join('. ')} dato={`${plata(o.precio)} ${o.medida}`}
+        sub={o.parada ? `Parado: ${o.parada[0].toLowerCase()}${o.parada.slice(1)}. Un líder puede volver a abrirlo` : !o.cantidad ? 'No lo estás ofreciendo' : o.hasta && o.hasta < hoy(ahora) ? 'Se acabó la cosecha' : !semanas.some((s) => enFecha(o, s)) ? `Lista desde el ${elDia(o.desde ?? hoy(ahora))}` : semanas.filter((s) => enFecha(o, s)).map((s) => `Quedan ${quedan(estado, o.id, s)} para el ${diaCorto(s)}`).join('. ')} dato={`${plata(o.precio)} ${o.medida}`}
         onPress={() => router.push({ pathname: '/ofrecer/producto', params: { oferta: o.id } })} />)}</View>
         : <T t={18}>Escoge de la lista lo que tienes. Solo cortas lo que ya esté vendido.</T>}
       <View><Ir icono="dia" titulo="Días que entregas" sub={yo.dias && yo.dias.length < 7 ? [...yo.dias].sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7)).map((d) => SEMANA[d]).join(', ') : 'Cualquier día que alguien baje'} onPress={() => router.push('/entrego')} />

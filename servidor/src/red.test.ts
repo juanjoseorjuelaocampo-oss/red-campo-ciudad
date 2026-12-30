@@ -6,10 +6,11 @@ import { Red, limpiar, type Entrante } from './red.ts';
 import { abrir, cerrar } from './sobre.ts';
 
 const S = '2027-01-09', ANTES = corte(S) - 3600000, DESPUES = corte(S) + 1;
-let n = 0;
+let AHORA = ANTES, n = 0;
 const uid = () => `00000000-0000-4000-8000-${String(++n).padStart(12, '0')}`;
-const llave = (id: string, invitado = false) => ({ id, hash: `hash-${id}`, invitado });
+const llave = (id: string, nueva = false) => ({ id, hash: `hash-${id}`, nueva });
 function mundo() {
+  AHORA = ANTES;
   const red = new Red();
   const envia = (autor: string, datos: Datos | Record<string, unknown>, ts = ANTES, id = uid()) => ({ id, r: red.recibir([llave(autor)], [{ id, autor, datos }], ts) });
   const bien = (autor: string, datos: Datos, ts = ANTES) => { const { id, r } = envia(autor, datos, ts); assert.deepEqual(r.rechazados, []); return id; };
@@ -19,15 +20,15 @@ function mundo() {
   const pide = (c: string, oferta: string, cantidad = 1): Datos => ({ tipo: 'pedido', salida: S, direccion: `casa-${c}`, codigo: '4321', items: [{ oferta, cantidad }] });
   return { red, envia, bien, nace, rosa, luis, julian, ana, beto, ofrece, pide };
 }
-const ve = (red: Red, ...ids: string[]) => JSON.stringify(red.vista(ids));
+const ve = (red: Red, ...ids: string[]) => JSON.stringify(red.vista(ids, AHORA));
 
-test('sin invitación no se entra, y nadie usa la cuenta de otro', () => {
+test('en un sobre no se crean cuentas, y nadie usa la cuenta de otro', () => {
   const { red, ana, beto, ofrece, rosa, pide } = mundo(), id = uid();
-  assert.throws(() => red.recibir([llave(id)], [{ id, autor: '', datos: { tipo: 'persona', nombre: 'X', celular: '', rol: 'comprador', condiciones: 1 } }], ANTES), /invitación/);
+  assert.throws(() => red.recibir([llave(id)], [{ id, autor: '', datos: { tipo: 'persona', nombre: 'X', celular: '', rol: 'comprador', condiciones: 1 } }], ANTES), /señal/);
   // Una cuenta que ya está en otro celular no tumba las demás de este, y no sirve para ver ni hacer nada.
-  const ajena = red.recibir([{ id: ana, hash: 'otra', invitado: true }, llave(beto)], [{ id: uid(), autor: ana, datos: { tipo: 'tomar', salida: S } }], ANTES);
+  const ajena = red.recibir([{ id: ana, hash: 'otra', nueva: true }, llave(beto)], [{ id: uid(), autor: ana, datos: { tipo: 'tomar', salida: S } }], ANTES);
   assert.deepEqual([ajena.fuera, ajena.rechazados.length], [[ana], 1]);
-  assert.deepEqual(red.vista([]), []);
+  assert.deepEqual(red.vista([], AHORA), []);
   const o = ofrece(rosa);
   assert.equal(red.recibir([llave(beto)], [{ id: uid(), autor: ana, datos: pide(ana, o) }], ANTES).rechazados.length, 1);
 });
@@ -61,7 +62,11 @@ test('cada quien ve solo lo que le toca', () => {
   assert.ok(ve(red, ana).includes('tel-Rosa') && ve(red, ana).includes('4321'));
   const finca = ve(red, rosa);
   assert.ok(finca.includes('tel-Ana') && !finca.includes('casa-') && !finca.includes('4321'));
+  // Tomar el viaje no basta: hasta que cierre y sea seguro que sale, no ve a quién le lleva.
+  for (let i = 0; i < 9; i++) bien(ana, pide(ana, o));
   bien(julian, { tipo: 'tomar', salida: S });
+  assert.ok(!ve(red, julian).includes('casa-') && !ve(red, julian).includes('tel-Ana'));
+  AHORA = DESPUES;
   const t = ve(red, julian);
   assert.ok(t.includes('casa-') && t.includes('tel-Ana') && t.includes('tel-Rosa'));
   assert.ok(!t.includes('tel-Luis') && !t.includes('tel-Beto'));
@@ -73,7 +78,7 @@ test('lo que ve cada uno siempre se puede calcular, y al terminar se ocultan los
   const p = bien(ana, pide(ana, o));
   for (let i = 0; i < 9; i++) { const c = nace('comprador', `C${i}`); bien(c, pide(c, o)); }
   const otro = nace('transportador', 'Otro');
-  const revisa = () => { for (const x of [rosa, luis, julian, ana, beto, otro]) assert.deepEqual(calcular(red.vista([x])).rechazados, []); };
+  const revisa = () => { for (const x of [rosa, luis, julian, ana, beto, otro]) assert.deepEqual(calcular(red.vista([x], AHORA)).rechazados, []); };
   for (const [quien, d] of [
     [julian, { tipo: 'tomar', salida: S }], [julian, { tipo: 'recoger', salida: S, finca: rosa, rechazados: [] }], [julian, { tipo: 'entregar', pedido: p, codigo: '4321' }],
     [ana, { tipo: 'recibir', pedido: p, malos: [] }], [ana, { tipo: 'pagar', pedido: p, a: rosa }], [rosa, { tipo: 'cobrar', pedido: p, llego: true }], [julian, { tipo: 'cobrar', pedido: p, llego: true }],
@@ -84,14 +89,14 @@ test('lo que ve cada uno siempre se puede calcular, y al terminar se ocultan los
 
 test('el promotor entra con su propio código y ve lo necesario para ayudar', () => {
   const { red, bien, rosa, ana, ofrece, pide } = mundo(), id = uid(), datos = { tipo: 'persona', nombre: 'Pía', celular: 'tel-Pía', rol: 'promotor', condiciones: 1 };
-  assert.match(red.recibir([llave(id, true)], [{ id, autor: '', datos }], ANTES).rechazados[0].motivo, /promotor/);
+  assert.match(red.recibir([llave(id, true)], [{ id, autor: '', datos }], ANTES).rechazados[0].motivo, /[Ll]íder/);
   assert.deepEqual(red.recibir([{ ...llave(id, true), promotor: true }], [{ id, autor: '', datos }], ANTES).rechazados, []);
   const o = ofrece(rosa);
   bien(ana, pide(ana, o));
   const t = ve(red, id);
   assert.ok(t.includes('tel-Ana') && t.includes('tel-Rosa') && !t.includes('casa-') && !t.includes('4321'));
   bien(id, { tipo: 'parar', oferta: o, motivo: 'Puede hacer daño' });
-  assert.deepEqual(calcular(red.vista([ana])).rechazados, []);
+  assert.deepEqual(calcular(red.vista([ana], AHORA)).rechazados, []);
   assert.ok(ve(red, ana).includes('"parar"'));
 });
 
@@ -106,7 +111,7 @@ test('un perfil corregido se oculta igual que el original, y al borrar no queda'
   const { red, envia, bien, rosa, luis, julian, ana, beto, ofrece, pide } = mundo(), o = ofrece(rosa), pia = uid();
   assert.deepEqual(red.recibir([{ ...llave(pia, true), promotor: true }], [{ id: pia, autor: '', datos: { tipo: 'persona', nombre: 'Pía', celular: '', rol: 'promotor', condiciones: 1 } }], ANTES).rechazados, []);
   const nada = (quien: string, ...xs: string[]) => { for (const x of xs) assert.ok(!ve(red, quien).includes(x), `${quien} ve ${x}`); };
-  const revisa = () => { for (const x of [rosa, luis, julian, ana, beto, pia]) assert.deepEqual(calcular(red.vista([x])).rechazados, []); };
+  const revisa = () => { for (const x of [rosa, luis, julian, ana, beto, pia]) assert.deepEqual(calcular(red.vista([x], AHORA)).rechazados, []); };
   assert.match(envia(ana, { tipo: 'perfil', nombre: ' ', celular: '' }).r.rechazados[0].motivo, /nombre/);
   assert.throws(() => limpiar({ tipo: 'perfil', nombre: 'x'.repeat(41), celular: '' }));
   assert.throws(() => limpiar({ tipo: 'perfil', nombre: 'x', celular: '1'.repeat(16) }));
@@ -118,7 +123,7 @@ test('un perfil corregido se oculta igual que el original, y al borrar no queda'
   // La finca también compra: su propio nombre queda reservado, también cuando lo corrige.
   bien(rosa, { tipo: 'papel', rol: 'comprador', nombre: 'Rosa Díaz', condiciones: 1 });
   bien(rosa, { tipo: 'perfil', nombre: 'Rosa Ruiz', celular: 'nuevo-R', finca: 'La Loma' });
-  for (const x of [luis, julian, ana, beto]) { nada(x, 'Rosa Díaz', 'Rosa Ruiz', 'nuevo-R'); assert.equal(calcular(red.vista([x])).estado.personas[rosa].finca, 'La Loma'); }
+  for (const x of [luis, julian, ana, beto]) { nada(x, 'Rosa Díaz', 'Rosa Ruiz', 'nuevo-R'); assert.equal(calcular(red.vista([x], AHORA)).estado.personas[rosa].finca, 'La Loma'); }
   revisa();
   const p = bien(ana, pide(ana, o));
   assert.ok(ve(red, rosa).includes('Anita') && ve(red, rosa).includes('nuevo-A') && ve(red, ana).includes('nuevo-R'));
@@ -130,13 +135,38 @@ test('un perfil corregido se oculta igual que el original, y al borrar no queda'
   assert.deepEqual(new Red(red.hechos, [...red.llaves]).estado, red.estado);
 });
 
-test('dónde queda la finca solo lo ven el que lleva y el promotor', () => {
-  const { red, bien, rosa, luis, julian, ana } = mundo();
-  bien(rosa, { tipo: 'ubicar', lat: 3.912345678, lon: -76.2 });
-  assert.ok(ve(red, julian).includes('3.91235') && ve(red, rosa).includes('3.91235'));
-  assert.ok(!ve(red, ana).includes('3.91235') && !ve(red, luis).includes('3.91235'));
-  bien(ana, { tipo: 'papel', rol: 'transportador', condiciones: 1 });
-  assert.ok(ve(red, ana).includes('3.91235'));
+test('el punto exacto de la finca solo lo ve quien ya va a recoger ahí', () => {
+  const { red, bien, rosa, luis, julian, ana, ofrece, pide } = mundo(), o = ofrece(rosa);
+  bien(rosa, { tipo: 'ubicar', lat: 3.912345678, lon: -76.2 }); bien(luis, { tipo: 'ubicar', lat: 3.952345, lon: -76.2 });
+  const lugar = (quien: string, finca = rosa) => calcular(red.vista([quien], AHORA)).estado.personas[finca].lugar;
+  assert.deepEqual(lugar(julian), { lat: 3.92, lon: -76.2, aprox: true });
+  assert.ok(!ve(red, julian).includes('3.91235') && ve(red, rosa).includes('3.91235'));
+  assert.deepEqual([lugar(ana), lugar(luis)], [undefined, undefined]);
+  for (let i = 0; i < 10; i++) bien(ana, pide(ana, o));
+  bien(julian, { tipo: 'tomar', salida: S });
+  assert.equal(lugar(julian)?.aprox, true);
+  AHORA = DESPUES;
+  assert.deepEqual([lugar(julian), lugar(julian, luis)?.aprox], [{ lat: 3.91235, lon: -76.2 }, true]);
+  bien(julian, { tipo: 'soltar', salida: S });
+  assert.equal(lugar(julian)?.aprox, true);
+  bien(luis, { tipo: 'papel', rol: 'transportador', condiciones: 1 });
+  red.hechos.push({ id: uid(), ts: DESPUES, autor: julian, datos: { tipo: 'camino', salida: S, puntos: 'abc' } });
+  assert.ok(ve(red, julian).includes('abc') && !ve(red, luis).includes('abc'));
+});
+
+test('una comunidad la funda la primera persona, y solo una vez', () => {
+  const red = new Red(), pia = uid(), leo = uid();
+  const datos = (nombre: string) => ({ tipo: 'persona', nombre, celular: '', rol: 'promotor', condiciones: 1, comunidad: { nombre: 'La Magdalena', lat: 3.912345, lon: -76.212345 } });
+  const nace = (id: string, d: unknown, funda = true) => red.recibir([{ ...llave(id, true), funda }], [{ id, autor: '', datos: d }], ANTES).rechazados.map((x) => x.motivo);
+  assert.match(nace(pia, datos('Pía'), false)[0], /[Ll]íder/);
+  assert.match(nace(pia, { ...datos('Pía'), rol: 'comprador' })[0], /existe/);
+  assert.deepEqual(nace(pia, datos('Pía')), []);
+  assert.deepEqual([red.estado.comunidad, (red.hechos[0].datos as { comunidad: unknown }).comunidad], [{ nombre: 'La Magdalena', fundador: pia }, { nombre: 'La Magdalena', lat: 3.91, lon: -76.21 }]);
+  assert.match(nace(leo, datos('Leo'))[0], /ya existe/);
+  assert.deepEqual(nace(leo, { ...datos('Leo'), rol: 'comprador', comunidad: undefined }), []);
+  // Nadie se nombra solo.
+  assert.match(red.recibir([llave(leo)], [{ id: uid(), autor: leo, datos: { tipo: 'papel', rol: 'promotor', condiciones: 1 } }], ANTES).rechazados[0].motivo, /nombrar/);
+  assert.ok(!ve(red, leo).includes('tel-') && calcular(red.vista([leo], AHORA)).estado.comunidad?.nombre === 'La Magdalena');
 });
 
 test('un no es para siempre, por cualquier camino y después de reiniciar', () => {
@@ -198,7 +228,7 @@ test('un reclamo lo ven el comprador, la finca, el que lleva y el promotor; las 
   bien(julian, { tipo: 'responder', pedido: z, oferta: q, causa: 'viaje' }, DESPUES);
   for (const x of [rosa, julian, ana]) assert.ok(ve(red, x).includes(foto));
   for (const x of [luis, beto]) assert.ok(!ve(red, x).includes(foto));
-  const mira = (x: string) => { const r = calcular(red.vista([x])); assert.deepEqual(r.rechazados, []); return danos(r.estado, S); };
+  const mira = (x: string) => { const r = calcular(red.vista([x], AHORA)); assert.deepEqual(r.rechazados, []); return danos(r.estado, S); };
   // Se perdieron 70.000 y el tope es 45.000: cada finca ve su parte justa sin ver los pedidos de la otra.
   assert.deepEqual(mira(julian), { [rosa]: 6428, [luis]: 38571 });
   assert.deepEqual([mira(rosa), mira(luis)], [mira(julian), mira(julian)]);
@@ -206,7 +236,7 @@ test('un reclamo lo ven el comprador, la finca, el que lleva y el promotor; las 
   bien(julian, { tipo: 'cobrar', pedido: p, llego: true }, DESPUES);
   assert.ok(ve(red, rosa).includes('tel-Julián'));
   bien(rosa, { tipo: 'repuesto', salida: S, valor: 6428 }, DESPUES);
-  for (const x of [rosa, luis, julian, ana, beto]) assert.deepEqual(calcular(red.vista([x])).rechazados, []);
+  for (const x of [rosa, luis, julian, ana, beto]) assert.deepEqual(calcular(red.vista([x], AHORA)).rechazados, []);
   assert.throws(() => limpiar({ tipo: 'recibir', pedido: p, malos: [o] }));
 });
 
@@ -230,7 +260,7 @@ test('borrar la cuenta quita los datos de todas partes y las cuentas de los dem�
   const otra = new Red(red.hechos, [...red.llaves]);
   assert.deepEqual(otra.estado, red.estado);
   assert.equal(red.estado.pedidos[p].pagado[rosa], 6000);
-  for (const x of [rosa, luis, julian, beto]) assert.deepEqual(calcular(red.vista([x])).rechazados, []);
+  for (const x of [rosa, luis, julian, beto]) assert.deepEqual(calcular(red.vista([x], AHORA)).rechazados, []);
   // Si se perdió la respuesta, el celular repite y se entera. Y nadie revive la cuenta.
   const repite = red.recibir([llave(ana), llave(beto)], [{ id: uid(), autor: ana, datos: { tipo: 'papel', rol: 'campesino', nombre: 'X', condiciones: 1 } }], DESPUES);
   assert.deepEqual([repite.borradas, repite.fuera, repite.rechazados.length], [[ana], [ana], 1]);
@@ -248,8 +278,8 @@ test('si cambia quien lleva, cada uno ve lo suyo y todo se puede calcular', () =
   const { red, bien, nace, rosa, luis, julian, ana, beto, ofrece, pide } = mundo(), o = ofrece(rosa), otro = nace('transportador', 'Otro');
   const p = bien(ana, pide(ana, o)); for (let i = 0; i < 9; i++) { const c = nace('comprador', `C${i}`); bien(c, pide(c, o)); }
   bien(julian, { tipo: 'tomar', salida: S, valor: 80000, cupo: 12 });
-  const tiene = (x: string) => { const r = calcular(red.vista([x])); assert.deepEqual(r.rechazados, []); return r.estado.pedidos[p].tiene; };
-  const todos = [rosa, luis, julian, ana, beto, otro];
+  const tiene = (x: string) => { const r = calcular(red.vista([x], AHORA)); assert.deepEqual(r.rechazados, []); return r.estado.pedidos[p].tiene; };
+  const todos = [rosa, luis, julian, ana, beto, otro]; AHORA = DESPUES;
   bien(ana, { tipo: 'pagar', pedido: p, a: 'envio' }, DESPUES); bien(julian, { tipo: 'cobrar', pedido: p, llego: true, de: 'envio' }, DESPUES);
   bien(julian, { tipo: 'soltar', salida: S }, DESPUES); todos.forEach(tiene);
   assert.equal(tiene(julian), julian);
@@ -292,7 +322,7 @@ test('el carro no dice dónde vive otro comprador, y si sueltan el viaje deja de
   bien(julian, { tipo: 'tomar', salida: S });
   const voy = red.va([julian], { salida: S, lat: 3.901, lon: -76.3 }, DIA)!, lugar = { lat: 3.901, lon: -76.3 };
   // El promotor que comparte celular con la finca no le quita los kilómetros.
-  assert.deepEqual(red.viene([pia, rosa], [voy], DIA)[S], { ts: DIA, km: 12, lugar });
+  assert.deepEqual(red.viene([pia, rosa], [voy], DIA)[S], { ts: DIA, km: 12, lugar: { lat: 3.9, lon: -76.3, aprox: true } });
   bien(julian, { tipo: 'recoger', salida: S, finca: rosa, rechazados: [] }, DIA);
   assert.deepEqual([red.viene([ana], [voy], DIA)[S].lugar, red.viene([beto], [voy], DIA)[S]], [lugar, { ts: DIA, faltan: 10 }]);
   assert.ok(red.viene([beto], [{ ...voy, lat: 3.91 }], DIA)[S].lugar);
@@ -313,7 +343,7 @@ test('un reclamo del otro día no le muestra la foto a quien no le toca', () => 
   bien(ana, { tipo: 'reclamar', pedido: p, malo: { oferta: o, cantidad: 1, que: 'Está dañado', foto } }, DESPUES);
   assert.ok(ve(red, rosa).includes(foto) && ve(red, rosa).includes('tel-Ana') && !ve(red, luis).includes(foto) && !ve(red, beto).includes(foto));
   bien(rosa, { tipo: 'responder', pedido: p, oferta: o, causa: 'finca' }, DESPUES); bien(ana, { tipo: 'devuelto', pedido: p, de: rosa }, DESPUES);
-  for (const x of [rosa, luis, julian, ana, beto]) assert.deepEqual(calcular(red.vista([x])).rechazados, []);
+  for (const x of [rosa, luis, julian, ana, beto]) assert.deepEqual(calcular(red.vista([x], AHORA)).rechazados, []);
   assert.throws(() => limpiar({ tipo: 'reclamar', pedido: p, malo: null }));
 });
 
@@ -323,9 +353,27 @@ test('el punto de la casa solo lo ven quien pide y quien lleva', () => {
   const p = bien(ana, limpiar({ ...pide(ana, o), lugar: casa } as never)); for (let i = 0; i < 9; i++) { const c = nace('comprador', `C${i}`); bien(c, pide(c, o)); }
   bien(julian, { tipo: 'tomar', salida: S, valor: 80000, cupo: 12 });
   assert.deepEqual(red.estado.pedidos[p].lugar, casa);
+  AHORA = DESPUES;
   for (const x of [ana, julian]) assert.ok(ve(red, x).includes('3.90123'));
   for (const x of [rosa, beto]) assert.ok(!ve(red, x).includes('3.90123'));
   bien(julian, { tipo: 'soltar', salida: S }); assert.ok(!ve(red, julian).includes('3.90123'));
   bien(ana, { tipo: 'cancelar', pedido: p }); bien(ana, { tipo: 'borrar' });
   assert.ok(!JSON.stringify(red.hechos).includes('3.90123'));
+});
+
+test('un viaje que no sale deja de mostrar los datos', () => {
+  const { red, bien, rosa, ana, ofrece, pide } = mundo(), o = ofrece(rosa);
+  bien(ana, pide(ana, o));
+  assert.ok(ve(red, rosa).includes('tel-Ana') && ve(red, ana).includes('tel-Rosa'));
+  AHORA = Date.parse(`${S}T09:00:00-05:00`) + 30 * 86400000;
+  assert.ok(!ve(red, rosa).includes('tel-Ana') && !ve(red, ana).includes('tel-Rosa'));
+});
+
+test('nadie llena la comunidad de basura', () => {
+  const { red, rosa } = mundo(), manda = (n: number, nombre: string) => red.recibir([llave(rosa)], Array.from({ length: n }, () => ({ id: uid(), autor: rosa, datos: { tipo: 'perfil', nombre, celular: '' } })), ANTES);
+  assert.equal(manda(400, 'Rosa').nuevos.length, 300);
+  // Los no tampoco se guardan sin límite.
+  manda(400, ''); assert.ok(manda(400, '').noes.length === 0 && red.noes.size <= 300);
+  // Al otro día sigue, y borrarse siempre se puede.
+  assert.deepEqual(red.recibir([llave(rosa)], [{ id: uid(), autor: rosa, datos: { tipo: 'borrar' } }], ANTES).rechazados, []);
 });

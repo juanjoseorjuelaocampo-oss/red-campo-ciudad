@@ -1,5 +1,4 @@
 # Copia este archivo como .dev.vars
-INVITACION=codigo-de-prueba
 # Solo en el PC: permite cerrar los pedidos sin esperar al jueves.
 PRUEBA=si
 INVITACION_PROMOTOR=promotor-de-prueba

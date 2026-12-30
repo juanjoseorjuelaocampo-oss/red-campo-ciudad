@@ -2,7 +2,7 @@
   "name": "red-campo-ciudad-piloto",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-01",
-  "durable_objects": { "bindings": [{ "name": "RED", "class_name": "RedCorredor" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["RedCorredor"] }]
-  // INVITACION es un secreto: en el PC va en .dev.vars; en internet, con `wrangler secret put INVITACION`.
+  "durable_objects": { "bindings": [{ "name": "RED", "class_name": "RedCorredor" }, { "name": "DIRECTORIO", "class_name": "Directorio" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["RedCorredor"] }, { "tag": "v2", "new_sqlite_classes": ["Directorio"] }]
+  // INVITACION_PROMOTOR es un secreto y solo sirve en la red del piloto (la de la 1.0.0): en el PC va en .dev.vars; en internet, con `wrangler secret put`.
 }

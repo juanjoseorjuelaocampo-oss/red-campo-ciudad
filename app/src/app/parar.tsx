@@ -4,7 +4,7 @@ import { useYo } from '../datos.tsx';
 import { MOTIVOS, nombreFinca } from '../reglas.ts';
 import { Boton, Caja, Fichas, Pantalla, T } from '../ui.tsx';
 
-/** La usan la finca, con lo suyo, y el promotor. */
+/** La usan la finca, con lo suyo, y los líderes. */
 export default function Parar() {
   const { oferta } = useLocalSearchParams<{ oferta: string }>();
   const { estado, yo, id, hacer } = useYo();
@@ -18,7 +18,7 @@ export default function Parar() {
       <Fichas titulo="¿Qué pasa?" opciones={yo.rol === 'promotor' ? MOTIVOS : MOTIVOS.slice(0, 2)} valor={motivo} onCambio={setMotivo} />
       <Caja aviso={motivo === MOTIVOS[0]}><T p={700}>Al pararlo:</T><T>Nadie más lo puede comprar. A quien ya lo pidió no le llega ni lo paga.</T>
         {motivo === MOTIVOS[0] ? <T>A quien lo recibió en las últimas dos semanas le sale el aviso de no consumirlo.</T> : null}
-        <T>{yo.rol === 'promotor' ? 'Después lo puedes volver a abrir.' : 'Solo el promotor lo puede volver a abrir.'}</T></Caja>
+        <T>{yo.rol === 'promotor' ? 'Después lo puedes volver a abrir.' : 'Solo un líder lo puede volver a abrir.'}</T></Caja>
       <T>El aviso sale cuando cada quien abra la app con señal. Si es urgente, llama.</T>
     </Pantalla>
   );

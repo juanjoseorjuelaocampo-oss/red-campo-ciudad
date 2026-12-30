@@ -34,9 +34,9 @@ Los pedidos cierran dos días antes, a las 6 p. m. La plata va directo de una pe
 
 ## Las pantallas
 
-| Quien compra | Quien vende | Quien lleva | Quien ayuda en la vereda |
+| Quien compra | Quien vende | Quien lleva | El líder de la comunidad |
 |:---:|:---:|:---:|:---:|
-| <img src="docs/imagenes/compra.png" alt="Cosecha disponible para el sábado" width="200"> | <img src="docs/imagenes/finca.png" alt="Lo que vendió la finca y tiene que cortar" width="200"> | <img src="docs/imagenes/recoger.png" alt="Qué recoger en cada finca, con el mapa de la ruta" width="200"> | <img src="docs/imagenes/promotor.png" alt="Resumen de los viajes para el promotor" width="200"> |
+| <img src="docs/imagenes/compra.png" alt="Cosecha disponible para el sábado" width="200"> | <img src="docs/imagenes/finca.png" alt="Lo que vendió la finca y tiene que cortar" width="200"> | <img src="docs/imagenes/recoger.png" alt="Qué recoger en cada finca, con el mapa de la ruta" width="200"> | <img src="docs/imagenes/promotor.png" alt="Resumen de los viajes para el líder" width="200"> |
 | Ve qué hay para ese día | Sabe cuánto cortar | Sigue la ruta sin internet | Solo ve lo que hay por resolver |
 
 | Pedir | Recibir con un código | Entregar |
@@ -45,17 +45,18 @@ Los pedidos cierran dos días antes, a las 6 p. m. La plata va directo de una pe
 
 ## Qué trae
 
+- **Comunidades:** cada quien se une a la de su zona o crea una. Quien la crea queda de líder: ayuda cuando algo sale mal y puede nombrar a otros.
 - **Sin internet:** pedir, vender, recoger y entregar. Un vecino puede llevar los datos de otro, cerrados, sin poder leerlos.
 - **Mapa guardado en el celular,** con la ruta entre las fincas y Buga.
 - **Reclamos con foto:** el comprador paga lo que llegó bien y lo demás se revisa.
-- **Privacidad:** la dirección solo la ven quienes participan en ese pedido; el teléfono, ellos y el promotor. Cada persona puede borrar su cuenta.
+- **Privacidad:** la dirección solo la ven quienes participan en ese pedido; el teléfono, ellos y los líderes. El punto exacto de una finca solo lo ve quien va a recoger allá; los demás, la zona. Cada persona puede borrar su cuenta.
 - **Un catálogo de 126 productos,** para escoger de una lista en vez de escribir. [Ver el catálogo](CATALOGO.md).
 
 <p align="center"><img src="docs/imagenes/catalogo.png" alt="Productos por grupo: frutas 34, verduras 29, hierbas y flores 15, miel, panela y café 11, plátano, yuca y papa 10, carnes y pescado 10, granos 8, leche y quesos 6, huevos 3" width="80%"></p>
 
 ## Descargar
 
-El instalador para Android está en [Releases](../../releases). La versión 1.0.0 conecta los celulares entre sí. Para crear una cuenta hace falta un código de invitación, que da el promotor.
+El instalador para Android está en [Releases](../../releases). La versión 1.0.1 conecta los celulares entre sí: te unes a la comunidad de tu zona o creas una.
 
 ## Probarla en tu PC
 

@@ -7,7 +7,7 @@ import * as TaskManager from 'expo-task-manager';
 import { AppState } from 'react-native';
 import { avisoDeViaje, esNuevo, type Recordatorio } from './recordatorios.ts';
 import { hoy } from './reglas.ts';
-import { SERVIDOR, leerLlave, sincronizar, type Cuenta, type Viene } from './red.ts';
+import { SERVIDOR, leerLlave, sincronizar, usarComunidad, type Cuenta, type Viene } from './red.ts';
 
 const CANAL = 'viajes';
 Notifications.setNotificationHandler({ handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: true, shouldSetBadge: false }) });
@@ -53,6 +53,9 @@ TaskManager.defineTask(REVISAR, async () => {
     const db = await SQLite.openDatabaseAsync('campo.db'), cuentas: Cuenta[] = [];
     for (const { id } of await db.getAllAsync<{ id: string }>('SELECT id FROM mias')) { const llave = await leerLlave(id); if (llave) cuentas.push({ id, llave }); }
     const version = (await db.getFirstAsync<{ v: string }>(`SELECT v FROM ajustes WHERE k = 'version'`))?.v;
+    const comunidad = (await db.getFirstAsync<{ v: string }>(`SELECT v FROM ajustes WHERE k = 'comunidad'`))?.v;
+    // Con la app cerrada, nadie más ha dicho a cuál se le pregunta.
+    if (comunidad) usarComunidad(JSON.parse(comunidad).id);
     if (cuentas.length) await avisarViaje((await sincronizar(cuentas, [], version)).viene ?? {});
     return BackgroundTask.BackgroundTaskResult.Success;
   } catch { return BackgroundTask.BackgroundTaskResult.Failed; }

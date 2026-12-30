@@ -82,7 +82,7 @@ export default function ProductoNuevo() {
       pie={<><Boton apagado={lista.some((x) => !x.dato)} onPress={() => guardar()}>{ya ? 'Guardar' : 'Agregar a mi oferta'}</Boton>
         {ya && ya.cantidad > 0 ? <Boton enlace onPress={() => guardar(0)}>Dejar de ofrecerlo</Boton> : null}</>}>
       {ya?.variedad ? <T t={18}>{mayus(ya.variedad)}</T> : null}
-      {ya?.parada ? <Caja aviso><T p={700}>{`Este producto está parado. ${ya.parada}.`}</T><T>El promotor puede volver a abrir la venta.</T></Caja>
+      {ya?.parada ? <Caja aviso><T p={700}>{`Este producto está parado. ${ya.parada}.`}</T><T>Un líder puede volver a abrir la venta.</T></Caja>
         : ya ? <Boton suave icono="ojo" onPress={() => router.push({ pathname: '/parar', params: { oferta: ya.id } })}>Salió malo: parar y avisar</Boton> : null}
       {p.nivel > 1 ? <T>El comprador ve lo que declaras. Tú respondes por lo que vendes.</T> : null}
     </Preguntas>

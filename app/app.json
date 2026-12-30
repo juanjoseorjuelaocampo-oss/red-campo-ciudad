@@ -2,7 +2,7 @@
   "expo": {
     "name": "Red Campo-Ciudad",
     "slug": "red-campo-ciudad",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -11,7 +11,7 @@
     },
     "android": {
       "package": "co.redcampociudad.app",
-      "versionCode": 1,
+      "versionCode": 2,
       "adaptiveIcon": {
         "backgroundColor": "#1746C9",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -40,7 +40,7 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Para marcar dónde queda la finca y, si quieres, compartir por dónde vas en el viaje.",
+          "locationWhenInUsePermission": "Para ver la comunidad más cercana, marcar dónde queda la finca y, si quieres, compartir por dónde vas en el viaje.",
           "locationAlwaysAndWhenInUsePermission": false,
           "locationAlwaysPermission": false,
           "motionUsagePermission": false,

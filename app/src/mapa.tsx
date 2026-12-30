@@ -83,12 +83,13 @@ export function Mapa({ puntos, linea = [], caminos = [], leyenda, abajo = 0, arr
     if (!ancho || !alto || !todo.length) return;
     const xs = todo.map(aX), ys = todo.map(aY), min = (n: number[]) => n.reduce((a, b) => Math.min(a, b)), max = (n: number[]) => n.reduce((a, b) => Math.max(a, b));
     const libre = Math.max(80, alto - abajo - arriba - 90);
-    // Un solo punto no tiene tamaño: se muestra al menos un kilómetro y medio alrededor.
-    const nk = Math.min((ancho - 90 - BOTONES) / Math.max(0.014, max(xs) - min(xs)), libre / Math.max(0.014, max(ys) - min(ys)));
+    // Un solo punto no tiene tamaño: se muestra al menos un kilómetro y medio, o toda la zona si falta escoger el lugar.
+    const poco = onPunto && todo.length === 1 ? 0.25 : 0.014;
+    const nk = Math.min((ancho - 90 - BOTONES) / Math.max(poco, max(xs) - min(xs)), libre / Math.max(poco, max(ys) - min(ys)));
     const n = { x: (min(xs) + max(xs)) / 2 + BOTONES / 2 / nk, y: (min(ys) + max(ys)) / 2 + (abajo - arriba) / 2 / nk, k: nk, g: 0 };
     if (suave) { x.value = withTiming(n.x); y.value = withTiming(n.y); k.value = withTiming(n.k); g.value = withTiming(0); } else { x.value = n.x; y.value = n.y; k.value = n.k; g.value = 0; }
     setBase(n);
-  }, [ancho, alto, abajo, arriba, x, y, k, g]);
+  }, [ancho, alto, abajo, arriba, x, y, k, g, !onPunto]);
   const todo = () => [...puntos.map((p) => p.lugar), ...linea];
   const clave = JSON.stringify([puntos.filter((p) => !p.movil).map((p) => p.lugar), puntos.length]);
   // Si la persona ya movió el mapa, no se le quita de donde lo dejó, salvo que cambie lo que se muestra.

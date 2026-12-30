@@ -32,7 +32,7 @@ export default function Ubicar() {
     <Pantalla titulo="¿Dónde queda la finca?" volver="Tu finca" mapa={(abajo, arriba) => <Mapa key={metros || 'toque'} abajo={abajo} arriba={arriba} leyenda="Dónde queda tu finca" caminos={Object.values(estado.caminos)} onPunto={setNuevo}
       puntos={[CIUDAD, ...(lugar && enZona(lugar) ? [{ lugar, icono: 'mata' as const, nombre: 'Tu finca' }] : [])]} />} pie={nuevo ? <Boton icono="listo" onPress={() => guardar(nuevo)}>Aquí es</Boton> : <Boton icono="punto" apagado={buscando} onPress={tomar}>{buscando ? 'Buscando…' : 'Estoy en la finca'}</Boton>}>
       <T t={18}>Tócala en el mapa, o usa el botón cuando estés allá.</T>
-      <T>Solo la ven quien lleva la carga y el promotor.</T>
+      <T>El punto exacto solo lo ve quien va a recoger. Los líderes y los demás transportadores ven la zona.</T>
       {nuevo ? null : nota ? <T t={18} p={700} accessibilityRole="alert">{nota}</T>
         : metros !== undefined ? <T t={18} p={700} accessibilityLiveRegion="polite">{metros ? `Guardado. El punto puede estar corrido unos ${metros} metros.` : 'Guardado.'}</T>
         : yo.lugar ? <T t={18} p={700}>Ya está guardado. Si quedó mal, márcala otra vez.</T> : null}
