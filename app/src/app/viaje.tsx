@@ -1,13 +1,14 @@
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Linking, View } from 'react-native';
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming, type SharedValue } from 'react-native-reanimated';
 import { BUGA, distancia, ruta, trazo } from '../caminos.ts';
 import { useYo } from '../datos.tsx';
 import { CIUDAD, Mapa, enZona, type Punto } from '../mapa.tsx';
 import { compartir, contar, dejar, seguir, terminar, usePorDonde } from '../recorrido.ts';
 import { Reclamo } from '../reclamo.tsx';
 import { cuentas, danos, estaCerrada, fincasDe, minimo, noVa, nombreFinca, ofrecido, pedidosDe, reclamosDe, CIFRAS, type Salida } from '../reglas.ts';
-import { Barra, Boton, C, Caja, Campo, Casilla, Cifras, Contacto, Entre, Ir, Juntos, Pantalla, Seguro, T, cuanto, diaCorto, elCierre, elDia, mayus, plata, van } from '../ui.tsx';
+import { Barra, Boton, C, Caja, Campo, Casilla, Cifras, Contacto, Entre, Ir, Juntos, Pantalla, Seguro, T, Vacio, cuanto, diaCorto, elCierre, elDia, mayus, plata, van } from '../ui.tsx';
 
 export default function Viaje() {
   const { salida } = useLocalSearchParams<{ salida?: string }>();
@@ -26,8 +27,9 @@ export default function Viaje() {
   // Los envíos que cobré de un viaje que después solté.
   const tengo = Object.values(estado.pedidos).filter((p) => p.tiene === id), pasar = [...new Set(tengo.map((p) => p.salida))];
   const abrir = (s: Salida) => router.push({ pathname: '/viaje', params: { salida: s.id } });
-  return <Pantalla titulo="Tus viajes" sub={mios.length ? undefined : 'Di qué días bajas a la ciudad y llena el puesto que va vacío.'} volver={yo.roles.length > 1 ? 'Cambiar' : 'Cambiar de persona'} cuenta fondo={C.azul}
+  return <Pantalla titulo="Tus viajes" volver={yo.roles.length > 1 ? 'Cambiar' : 'Cambiar de persona'} cuenta fondo={C.azul}
     pie={<Boton icono="dia" suave={enCurso.length > 0} onPress={() => router.push('/bajo')}>Decir qué días bajo</Boton>}>
+    {mios.length || libres.length || pasar.length ? null : <Vacio dibujo="delivery-truck" texto="Di qué días bajas a la ciudad y llena el puesto que va vacío." />}
     {pasar.map((d) => { const suyos = tengo.filter((p) => p.salida === d), t = estado.salidas[d].transportador, valor = cuentas(estado, d).envio;
       return <Caja key={d} aviso>{t ? <><Entre a={`Pásale a ${estado.personas[t].nombre}`} b={plata(valor * suyos.length)} fuerte /><T>{`Los envíos que ya te habían pagado del ${elDia(d)}.`}</T><Contacto celular={estado.personas[t].celular} /></>
         : noVa(estado, d, ahora) ? <><T t={20} p={800}>Devuelve los envíos</T><T>{`El ${elDia(d)} no hubo quien lo llevara.`}</T>{suyos.map((p) => <View key={p.id} style={{ gap: 8 }}><Entre a={estado.personas[p.comprador].nombre} b={plata(valor)} fuerte /><Contacto celular={estado.personas[p.comprador].celular} /></View>)}</>
@@ -42,9 +44,22 @@ export default function Viaje() {
   </Pantalla>;
 }
 
+// Nueve puntos, como un teclado, que se acomodan en un chulo.
+const PUNTOS = [[8, 34], [18, 44], [28, 54], [38, 44], [48, 34], [58, 24], [68, 14], [78, 4], [88, -6]];
+function Chulo() {
+  const va = useSharedValue(0);
+  useEffect(() => { va.value = withDelay(350, withTiming(1, { duration: 500, easing: Easing.out(Easing.back(1.4)) })); }, []);
+  return <View style={{ width: 110, height: 90, alignSelf: 'center', marginVertical: 16 }}>{PUNTOS.map((_, i) => <Punta key={i} i={i} va={va} />)}</View>;
+}
+function Punta({ i, va }: { i: number; va: SharedValue<number> }) {
+  const x = 25 + (i % 3) * 24, y = 12 + Math.floor(i / 3) * 24, [fx, fy] = PUNTOS[i];
+  const estilo = useAnimatedStyle(() => ({ transform: [{ translateX: x + (fx - x) * va.value }, { translateY: y + (fy + 12 - y) * va.value }] }));
+  return <Animated.View style={[{ position: 'absolute', width: 14, height: 14, borderRadius: 7, backgroundColor: C.azul }, estilo]} />;
+}
+
 function Paso({ salida }: { salida: Salida }) {
   const { estado, hacer } = useYo();
-  const [rechazados, setRechazados] = useState<string[]>([]), [codigo, setCodigo] = useState(''), [sigue, setSigue] = useState<string>();
+  const [rechazados, setRechazados] = useState<string[]>([]), [codigo, setCodigo] = useState(''), [sigue, setSigue] = useState<string>(), [entregue, setEntregue] = useState<string>();
   const pedidos = pedidosDe(estado, salida.id), cuenta = cuentas(estado, salida.id), { n, envio: valor } = cuenta, base = { volver: 'Tus viajes', fondo: C.azul } as const;
   // Con todas las fincas del viaje (también las ya recogidas): así el orden no brinca entre paradas.
   const todas = fincasDe(estado, salida.id), sitios = JSON.stringify(todas.map((f) => [f, estado.personas[f]?.lugar]));
@@ -82,6 +97,11 @@ function Paso({ salida }: { salida: Salida }) {
   const toca = entregas.find((x) => x.id === sigue) ?? entregas[0], casa = toca?.lugar && enZona(toca.lugar) ? toca.lugar : undefined;
   const de = aqui && enZona(aqui) ? `${aqui.lat.toFixed(3)},${aqui.lon.toFixed(3)}` : '';
   const alaCasa = useMemo(() => (casa && de ? trazo([{ lat: +de.split(',')[0], lon: +de.split(',')[1] }, casa], caminos) : []), [casa?.lat, casa?.lon, de]);
+  // Se ve solo cuando el código sirvió, y sigue solo a la próxima entrega.
+  const listo = entregue ? pedidos.find((x) => x.id === entregue && x.estado !== 'pedido') : undefined;
+  useEffect(() => { if (!listo) return; const reloj = setTimeout(() => setEntregue(undefined), 2500); return () => clearTimeout(reloj); }, [listo?.id]);
+  if (listo) { const quedan = pedidos.filter((x) => x.estado === 'pedido').length; return <Pantalla {...base} fondo={undefined} titulo={`Entregado a ${estado.personas[listo.comprador].nombre}`} sub={quedan ? `Te ${quedan === 1 ? 'falta 1 entrega' : `faltan ${quedan} entregas`}` : 'Era la última entrega'} encima={<Chulo />}
+    pie={<Boton onPress={() => setEntregue(undefined)}>{quedan ? 'Seguir' : 'Ver las cuentas'}</Boton>}>{null}</Pantalla>; }
   if (!estaCerrada(estado, salida.id, Date.now())) return <Pantalla {...base} titulo={mayus(elDia(salida.id))} sub={`Cobras ${plata(cuenta.valor)}`} mapa={mapa}
     pie={soltar}>
     <T t={18}>{cuenta.sale ? `${van(n)}. Ya alcanza para salir.` : `${van(n)}. Faltan ${cuenta.faltan} para que salga.`}</T>{cuenta.sale ? null : <Barra va={n} de={cuenta.minimo} nombre="Pedidos para que salga el viaje" />}<T>{`Reciben pedidos hasta el ${elCierre(salida.id)} Ahí te sale la ruta.`}</T>
@@ -117,7 +137,7 @@ function Paso({ salida }: { salida: Salida }) {
         ...porEntregar.flatMap((x): Punto[] => (x !== p && x.lugar && enZona(x.lugar) ? [{ lugar: x.lugar, icono: 'casa', color: C.gris, voz: `Entregar a ${estado.personas[x.comprador].nombre}`, alTocar: () => otro(x.id) }] : [])),
         ...(casa ? [{ lugar: casa, icono: 'casa' as const, nombre: c.nombre }] : [CIUDAD]), ...carro]} />}
       pie={<><Campo titulo="Código que te da el comprador" value={codigo} onChangeText={(v) => setCodigo(v.replace(/\D/g, ''))} keyboardType="number-pad" maxLength={4} />
-        <Boton apagado={codigo.length !== 4} onPress={async () => { if (await hacer({ tipo: 'entregar', pedido: p.id, codigo })) setCodigo(''); }}>Entregado</Boton></>}>
+        <Boton apagado={codigo.length !== 4} onPress={async () => { setEntregue(p.id); if (await hacer({ tipo: 'entregar', pedido: p.id, codigo })) setCodigo(''); else setEntregue(undefined); }}>Entregado</Boton></>}>
       {avance}
       <Caja icono="punto" titulo={p.direccion}><Contacto celular={c.celular} direccion={p.lugar ? `${p.lugar.lat},${p.lugar.lon}` : p.direccion} /></Caja>
       {p.items.map((i) => <Entre key={i.oferta} a={i.nombre} b={i.estado === 'bien' ? cuanto(i.cantidad, i.medida) : i.estado === 'parado' ? 'Lo pararon, no lo entregues' : 'No se cargó'} />)}

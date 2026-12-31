@@ -5,7 +5,7 @@ import { View } from 'react-native';
 import { useDatos } from '../datos.tsx';
 import { verComunidades } from '../red.ts';
 import { distancia, type Lugar } from '../reglas.ts';
-import { Boton, Ir, Pantalla, T, cuanto } from '../ui.tsx';
+import { Boton, Ir, Pantalla, T, Vacio, cuanto } from '../ui.tsx';
 
 /** Se entra a la que uno quiera, sin que nadie lo apruebe. */
 export default function Comunidades() {
@@ -34,7 +34,7 @@ export default function Comunidades() {
       {nota ? <T p={700} accessibilityRole="alert">{nota}</T> : null}
       <View>{orden?.map((c) => <Ir key={c.id} icono="gente" titulo={c.nombre} sub={`${c.km === undefined ? '' : c.km < 1 ? 'Aquí cerca. ' : `A ${c.km} km. `}${cuanto(c.personas, 'persona')}`} onPress={() => unirse(c)} />)}</View>
       {para === 'recuperar' ? <Ir icono="celular" titulo="No tenía comunidad" sub="La cuenta es de la primera versión de la app" onPress={() => router.replace('/recuperar')} /> : null}
-      {lista && !lista.length && para !== 'recuperar' ? <T t={18}>Todavía no hay ninguna. Crea la primera e invita a tus vecinos.</T> : null}
+      {lista && !lista.length && para !== 'recuperar' ? <Vacio dibujo="seedling" texto="Todavía no hay ninguna. Crea la primera e invita a tus vecinos." /> : null}
     </Pantalla>
   );
 }

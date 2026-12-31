@@ -1,10 +1,10 @@
 import * as Haptics from 'expo-haptics';
 import { router, useFocusEffect } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { Children, useCallback, useEffect, useState, type ReactNode } from 'react';
+import { Children, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Appearance, BackHandler, Image, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type TextProps, type TextInputProps } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
-import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useDatos } from './datos.tsx';
 import { dibujo } from './catalogo.ts';
@@ -17,10 +17,10 @@ import { diaSemana, elDiaDe } from './reglas.ts';
 export const van = (n: number) => (n === 1 ? 'Va 1 pedido' : `Van ${n} pedidos`);
 // shortcut: sigue el modo del celular solo al abrir la app; si lo cambian con ella abierta, se ve al volver a abrirla.
 const oscuro = Appearance.getColorScheme() === 'dark';
-/** `blanco` es el fondo y también la letra sobre `azul`: de noche los dos se invierten juntos. `amarillo` avisa, `rojo` es un error. */
+/** `blanco` es el fondo y también la letra sobre `azul`: de noche los dos se invierten juntos. `hondo` es el canto del botón. `amarillo` avisa, `rojo` es un error. */
 export const C = oscuro
-  ? { azul: '#9DB4FF', cielo: '#232D4D', tinta: '#EEF1FA', amarillo: '#6B5000', rojo: '#7A2018', gris: '#AEB6CA', claro: '#1B2238', raya: '#2F3852', borde: '#6F7A96', via: '#3A4460', agua: '#24406B', suelo: '#18261F', blanco: '#0E1426' }
-  : { azul: '#1746C9', cielo: '#E8EDFB', tinta: '#0F1B3D', amarillo: '#FFC629', rojo: '#FFD5CF', gris: '#5A6275', claro: '#F3F4F0', raya: '#E3E5DE', borde: '#8A93A6', via: '#CDD3E0', agua: '#BFD9F2', suelo: '#EAF3E4', blanco: '#fff' };
+  ? { azul: '#9DB4FF', hondo: '#5F79CC', cielo: '#232D4D', tinta: '#EEF1FA', amarillo: '#6B5000', rojo: '#7A2018', gris: '#AEB6CA', claro: '#1B2238', raya: '#2F3852', borde: '#6F7A96', via: '#3A4460', agua: '#24406B', suelo: '#18261F', blanco: '#0E1426' }
+  : { azul: '#1746C9', hondo: '#0F318F', cielo: '#E8EDFB', tinta: '#0F1B3D', amarillo: '#FFC629', rojo: '#FFD5CF', gris: '#5A6275', claro: '#F3F4F0', raya: '#E3E5DE', borde: '#8A93A6', via: '#CDD3E0', agua: '#BFD9F2', suelo: '#EAF3E4', blanco: '#fff' };
 export const plata = (n: number) => '$' + String(n).replace(/\B(?=(\d{3})+$)/g, '.');
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 export const SEMANA = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
@@ -129,13 +129,13 @@ function Panel({ mapa, arriba, abajo, atras, cuenta, franja, cabeza, children }:
   </View>;
 }
 
-/** Uno lleno por pantalla: lo que toca hacer ahora. `suave`: lo demás. `enlace`: lo que casi nunca se usa. */
-export function Boton({ children, onPress, suave, enlace, apagado, icono }: { children: string; onPress: () => void; suave?: boolean; enlace?: boolean; apagado?: boolean; icono?: Dibujo }) {
+/** Uno lleno por pantalla: lo que toca hacer ahora. `suave`: lo demás. `enlace`: lo que casi nunca se usa. `antes`: en vez del ícono. */
+export function Boton({ children, onPress, suave, enlace, apagado, icono, antes }: { antes?: ReactNode; children: string; onPress: () => void; suave?: boolean; enlace?: boolean; apagado?: boolean; icono?: Dibujo }) {
   const c = enlace ? C.azul : suave ? C.tinta : apagado ? C.gris : C.blanco;
   return (
     <Pressable accessibilityRole="button" aria-disabled={!!apagado} disabled={apagado} onPress={onPress}
-      style={({ pressed }) => [s.boton, enlace ? s.enlace : suave ? s.suave : { backgroundColor: apagado ? C.raya : C.azul }, pressed && { opacity: 0.75 }]}>
-      {icono ? <Icono n={icono} c={c} /> : null}<T t={enlace || suave ? 16 : 18} p={700} c={c} style={{ textAlign: 'center', flexShrink: 1 }}>{children}</T>
+      style={({ pressed }) => [s.boton, enlace ? s.enlace : suave ? s.suave : apagado ? { backgroundColor: C.raya } : pressed ? s.hundido : s.lleno, pressed && (enlace || suave) && { opacity: 0.75 }]}>
+      {antes}{icono ? <Icono n={icono} c={c} /> : null}<T t={enlace || suave ? 16 : 18} p={700} c={c} style={{ textAlign: 'center', flexShrink: 1 }}>{children}</T>
     </Pressable>
   );
 }
@@ -246,16 +246,45 @@ export function Campo({ titulo, solo, ...r }: TextInputProps & { titulo: string;
   return <View style={{ gap: 6 }}>{solo ? null : <T p={700}>{titulo}</T>}<TextInput accessibilityLabel={titulo} placeholderTextColor={C.gris} autoFocus={solo} {...r} style={[s.campo, solo && s.campoSolo]} /></View>;
 }
 
+/** Un número que cambia: llega desde abajo si sube y desde arriba si baja. Nunca se esconde. Con las animaciones apagadas en el celular, solo cambia. */
+function Gira({ n, children }: { n: number; children: ReactNode }) {
+  const y = useSharedValue(0), antes = useRef(n);
+  useEffect(() => { if (n !== antes.current) { y.value = n > antes.current ? 14 : -14; y.value = withTiming(0, { duration: 180 }); } antes.current = n; }, [n]);
+  const estilo = useAnimatedStyle(() => ({ transform: [{ translateY: y.value }] }));
+  return <View style={{ overflow: 'hidden' }}><Animated.View style={estilo}>{children}</Animated.View></View>;
+}
+
 export function MasMenos({ valor, texto, onCambio, max = Infinity }: { valor: number; texto: string; onCambio: (n: number) => void; max?: number }) {
   const B = ({ n, t, a }: { n: number; t: string; a: string }) => {
     const no = n < 0 || n > max;
     return <Pressable accessibilityRole="button" accessibilityLabel={a} disabled={no} onPress={() => { vibrar(); onCambio(n); }} style={[s.redondo, { backgroundColor: no ? C.raya : t === '+' ? C.azul : C.blanco, borderColor: t === '+' ? 'transparent' : C.borde }]}><T t={26} p={700} c={no ? C.gris : t === '+' ? C.blanco : C.tinta}>{t}</T></Pressable>;
   };
-  return <View style={s.entre}><B n={valor - 1} t="−" a="Menos" /><T t={texto.length > 14 ? 18 : 24} p={800} style={{ flex: 1, textAlign: 'center' }}>{texto}</T><B n={valor + 1} t="+" a="Más" /></View>;
+  return <View style={s.entre}><B n={valor - 1} t="−" a="Menos" /><View style={{ flex: 1 }}><Gira n={valor}><T t={texto.length > 14 ? 18 : 24} p={800} style={{ textAlign: 'center' }}>{texto}</T></Gira></View><B n={valor + 1} t="+" a="Más" /></View>;
 }
 
 /** De adorno: el nombre siempre va escrito al lado. */
 export const Dibujo3D = ({ n, t }: { n: string; t: number }) => <Image accessible={false} source={ALIMENTOS[n]} style={{ width: t, height: t }} />;
+
+/** Va y vuelve unas veces y se queda quieto. Con las animaciones apagadas en el celular no se mueve. */
+export function Mece({ x = 0, y = 0, children }: { x?: number; y?: number; children: ReactNode }) {
+  const va = useSharedValue(0);
+  useEffect(() => { va.value = withRepeat(withTiming(1, { duration: 900, easing: Easing.inOut(Easing.quad) }), 8, true); }, []);
+  const estilo = useAnimatedStyle(() => ({ transform: [{ translateX: va.value * x }, { translateY: va.value * y }] }));
+  return <Animated.View style={estilo}>{children}</Animated.View>;
+}
+
+/** Cuando no hay nada que mostrar: un dibujo, qué pasa y, si hace falta, el botón para seguir. */
+export const Vacio = ({ dibujo: n, texto, children }: { dibujo: string; texto: string; children?: ReactNode }) => (
+  <View style={{ alignItems: 'center', gap: 16, paddingVertical: 24 }}><Mece y={-8}><Dibujo3D n={n} t={104} /></Mece><T t={18} style={{ textAlign: 'center' }}>{texto}</T>{children}</View>
+);
+
+/** Un chulo grande que salta: ya quedó. El título de la pantalla lo dice con palabras. */
+export function Hecho() {
+  const va = useSharedValue(0.6);
+  useEffect(() => { va.value = withDelay(120, withTiming(1, { duration: 420, easing: Easing.out(Easing.back(3)) })); }, []);
+  const estilo = useAnimatedStyle(() => ({ transform: [{ scale: va.value }] }));
+  return <Animated.View style={[s.hecho, estilo]}><Icono n="listo" t={44} c={C.blanco} /></Animated.View>;
+}
 
 /** El dibujo de un producto sin foto. Si no hay uno que se le parezca, una mata. */
 export const Retrato = ({ nombre, t }: { nombre: string; t: number }) => { const d = dibujo(nombre); return <View style={{ minWidth: t * 1.4, alignItems: 'center' }}>{d ? <Dibujo3D n={d} t={t * 1.2} /> : <Icono n="mata" t={t} c={C.borde} />}</View>; };
@@ -268,7 +297,7 @@ export function Agregar({ nombre, valor, max, onCambio }: { nombre: string; valo
   const lleno = valor >= max;
   return <View style={{ flexDirection: 'row', alignItems: 'center' }}>
     {valor ? <><Pressable accessibilityRole="button" accessibilityLabel={`Quitar uno de ${nombre}`} onPress={() => { vibrar(); onCambio(valor - 1); }} style={[s.redondo, s.chico, { borderColor: C.borde }]}><Icono n="menos" c={C.tinta} /></Pressable>
-      <T t={18} p={800} accessibilityLiveRegion="polite" accessibilityLabel={`Llevas ${valor}`} style={{ minWidth: 34, textAlign: 'center' }}>{valor}</T></> : null}
+      <View accessible accessibilityLiveRegion="polite" accessibilityLabel={`Llevas ${valor}`}><Gira n={valor}><T t={18} p={800} style={{ minWidth: 34, textAlign: 'center' }}>{valor}</T></Gira></View></> : null}
     <Pressable accessibilityRole="button" accessibilityLabel={`Agregar uno de ${nombre}`} aria-disabled={lleno} disabled={lleno} onPress={() => { vibrar(); onCambio(valor + 1); }} style={[s.redondo, s.chico, { borderColor: 'transparent', backgroundColor: lleno ? C.raya : C.azul }]}><Icono n="mas" c={lleno ? C.gris : C.blanco} /></Pressable>
   </View>;
 }
@@ -305,6 +334,8 @@ const s = StyleSheet.create({
   flota: { width: 48, height: 48, borderRadius: 24, backgroundColor: C.blanco, alignItems: 'center', justifyContent: 'center', elevation: 4, boxShadow: '0 2px 8px rgba(15,27,61,0.18)' },
   error: { backgroundColor: C.rojo, borderRadius: 14, padding: 14 },
   boton: { minHeight: 56, borderRadius: 16, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16, paddingVertical: 8 },
+  lleno: { backgroundColor: C.azul, boxShadow: `0 4px 0 ${C.hondo}` },
+  hundido: { backgroundColor: C.azul, transform: [{ translateY: 4 }] },
   suave: { minHeight: 52, paddingHorizontal: 8, borderWidth: 2, borderColor: C.borde, backgroundColor: C.blanco },
   enlace: { minHeight: 48 },
   ir: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 68, paddingVertical: 10, borderBottomWidth: 1, borderColor: C.raya },
@@ -324,6 +355,7 @@ const s = StyleSheet.create({
   cuadro: { width: 28, height: 28, borderRadius: 7, borderWidth: 2, borderColor: C.borde, alignItems: 'center', justifyContent: 'center' },
   campo: { minHeight: 54, borderWidth: 2, borderColor: C.borde, borderRadius: 14, paddingHorizontal: 16, fontFamily: F[500], fontSize: 18, color: C.tinta, backgroundColor: C.blanco },
   campoSolo: { minHeight: 76, fontSize: 28, fontFamily: F[700] },
+  hecho: { width: 84, height: 84, borderRadius: 42, backgroundColor: C.azul, alignItems: 'center', justifyContent: 'center', alignSelf: 'center', marginVertical: 12 },
   redondo: { width: 52, height: 52, borderRadius: 26, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   entre: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   caja: { backgroundColor: C.claro, borderRadius: 18, padding: 16, gap: 10 },

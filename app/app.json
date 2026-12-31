@@ -2,7 +2,7 @@
   "expo": {
     "name": "Red Campo-Ciudad",
     "slug": "red-campo-ciudad",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -11,7 +11,7 @@
     },
     "android": {
       "package": "co.redcampociudad.app",
-      "versionCode": 2,
+      "versionCode": 3,
       "adaptiveIcon": {
         "backgroundColor": "#1746C9",
         "foregroundImage": "./assets/android-icon-foreground.png",

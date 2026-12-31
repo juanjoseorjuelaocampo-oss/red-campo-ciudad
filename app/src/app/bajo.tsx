@@ -1,5 +1,8 @@
 import { Redirect, router } from 'expo-router';
 import { useMemo, useState } from 'react';
+import { View } from 'react-native';
+import { GestureDetector, usePanGesture, useSimultaneousGestures, useTapGesture } from 'react-native-gesture-handler';
+import { scheduleOnRN } from 'react-native-worklets';
 import { ruta } from '../caminos.ts';
 import { useYo } from '../datos.tsx';
 import type { Dibujo } from '../icono.tsx';
@@ -9,6 +12,22 @@ import { Boton, C, Campo, Cuadros, Dias, Preguntas, T, comoDia, diaCorto, mayus,
 /** Cifras supuestas: cuántos pedidos caben. Se cambian cuando un transportador diga cuántos lleva. */
 const CABEN: Record<string, number> = { Moto: 8, Carro: 15, Camioneta: 30 };
 const EN: Record<string, Dibujo> = { Moto: 'moto', Carro: 'auto', Camioneta: 'carro' };
+
+const PRECIOS = Array.from({ length: (CIFRAS.viaje - CIFRAS.base) / 5000 + 1 }, (_, i) => CIFRAS.base + i * 5000);
+/** Cada palito es un precio, y su alto, cuántos pedidos hacen falta. Se toca o se arrastra; el precio también se puede escribir. */
+function Barrita({ valor, onCambio }: { valor: number; onCambio: (v: number) => void }) {
+  const [ancho, setAncho] = useState(1), n = PRECIOS.length;
+  const en = valor ? Math.max(0, Math.min(n - 1, Math.round((valor - CIFRAS.base) / 5000))) : -1;
+  const poner = (i: number) => { const p = PRECIOS[Math.max(0, Math.min(n - 1, i))]; if (p !== valor) onCambio(p); };
+  const toca = (x: number) => { 'worklet'; scheduleOnRN(poner, Math.floor((x / ancho) * n)); };
+  const gesto = useSimultaneousGestures(
+    usePanGesture({ activeOffsetX: [-6, 6], failOffsetY: [-14, 14], onUpdate: (e: { x: number }) => { 'worklet'; toca(e.x); } }),
+    useTapGesture({ onDeactivate: (e: { x: number }) => { 'worklet'; toca(e.x); } }));
+  return <GestureDetector gesture={gesto}>
+    <View accessible accessibilityRole="adjustable" accessibilityLabel="Precio del viaje" accessibilityValue={{ text: valor ? plata(valor) : 'Sin escoger' }} accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+      onAccessibilityAction={(e) => poner(en + (e.nativeEvent.actionName === 'increment' ? 1 : -1))} onLayout={(e) => setAncho(e.nativeEvent.layout.width)} style={{ flexDirection: 'row', alignItems: 'flex-end', height: 88, paddingVertical: 4 }}>
+      {PRECIOS.map((p, i) => <View key={p} style={{ flex: 1, alignItems: 'center' }}><View style={{ width: i === en ? 16 : 10, height: (minimo(p) - 3) * 10, borderRadius: 8, backgroundColor: i <= en ? C.azul : C.via }} /></View>)}</View></GestureDetector>;
+}
 
 export default function Bajo() {
   const { estado, yo, id, hacer } = useYo();
@@ -47,8 +66,10 @@ export default function Bajo() {
     { corto: 'Pedidos que te caben', icono: 'caja', pregunta: '¿En qué bajas?', toca: true, dato: cupo ? `${lleva ? `${lleva}, ` : ''}${cupo} pedidos` : undefined, ver: (sigue) =>
       <Cuadros titulo="¿En qué bajas?" opciones={Object.entries(CABEN).map(([k, n]) => [EN[k], k, `Hasta ${n} pedidos`])} valor={lleva} onCambio={(v) => { setCaben(v); sigue(); }} /> },
     { corto: 'Cobras por viaje', icono: 'plata', pregunta: '¿Cuánto cobras por viaje?', dato: bien && !pocos ? plata(valor) : undefined, ver: () => <>
-      <Campo solo titulo="¿Cuánto cobras por viaje?" value={cobro && plata(valor)} onChangeText={(v) => setCobro(v.replace(/\D/g, '').slice(0, 6))} keyboardType="number-pad" placeholder="$" />
-      {pocos ? null : bien ? <T t={18} p={700}>{`Sale desde ${minimo(valor)} pedidos`}</T> : <T t={18} p={700}>{`Máximo ${plata(CIFRAS.viaje)}`}</T>}
+      <Campo solo autoFocus={false} titulo="¿Cuánto cobras por viaje?" value={cobro && plata(valor)} onChangeText={(v) => setCobro(v.replace(/\D/g, '').slice(0, 6))} keyboardType="number-pad" placeholder="$" />
+      <Barrita valor={valor} onCambio={(v) => setCobro(String(v))} />
+      {cobro ? null : <T>Toca la barra o escribe el precio.</T>}
+      {pocos ? null : bien ? <T t={18} p={700}>{`Sale desde ${minimo(valor)} pedidos`}</T> : <T t={18} p={cobro ? 700 : 500}>{`Máximo ${plata(CIFRAS.viaje)}`}</T>}
       {alerta}
       {largo ? <>
         {valor === justo ? null : <Boton suave onPress={() => setCobro(String(justo))}>{`Cobrar ${plata(justo)}`}</Boton>}

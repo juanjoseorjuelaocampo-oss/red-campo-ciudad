@@ -4,7 +4,7 @@ import { useYo } from '../datos.tsx';
 import { CIUDAD, Mapa, enZona } from '../mapa.tsx';
 import { Reclamo } from '../reclamo.tsx';
 import { cuentas, danos, debe, devuelve, enFecha, estaCerrada, hoy, noVa, nombreFinca, pedidosDe, quedan, reclamosDe, salidasAbiertas, semana, totalFinca } from '../reglas.ts';
-import { Boton, C, Caja, Cifras, Contacto, Entre, Ir, Juntos, Pantalla, Retrato, T, cuanto, diaCorto, SEMANA, elDia, plata } from '../ui.tsx';
+import { Boton, C, Caja, Cifras, Contacto, Entre, Ir, Juntos, Pantalla, Retrato, T, Vacio, cuanto, diaCorto, SEMANA, elDia, plata } from '../ui.tsx';
 
 export default function Finca() {
   const { estado, yo, id, hacer, viene } = useYo();
@@ -49,7 +49,7 @@ export default function Finca() {
       {ofertas.length ? <View>{ofertas.map((o) => <Ir key={o.id} titulo={[o.producto, o.variedad].filter(Boolean).join(', ')} antes={<Retrato nombre={o.producto} t={32} />}
         sub={o.parada ? `Parado: ${o.parada[0].toLowerCase()}${o.parada.slice(1)}. Un líder puede volver a abrirlo` : !o.cantidad ? 'No lo estás ofreciendo' : o.hasta && o.hasta < hoy(ahora) ? 'Se acabó la cosecha' : !semanas.some((s) => enFecha(o, s)) ? `Lista desde el ${elDia(o.desde ?? hoy(ahora))}` : semanas.filter((s) => enFecha(o, s)).map((s) => `Quedan ${quedan(estado, o.id, s)} para el ${diaCorto(s)}`).join('. ')} dato={`${plata(o.precio)} ${o.medida}`}
         onPress={() => router.push({ pathname: '/ofrecer/producto', params: { oferta: o.id } })} />)}</View>
-        : <T t={18}>Escoge de la lista lo que tienes. Solo cortas lo que ya esté vendido.</T>}
+        : <Vacio dibujo="seedling" texto="Escoge de la lista lo que tienes. Solo cortas lo que ya esté vendido." />}
       <View><Ir icono="dia" titulo="Días que entregas" sub={yo.dias && yo.dias.length < 7 ? [...yo.dias].sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7)).map((d) => SEMANA[d]).join(', ') : 'Cualquier día que alguien baje'} onPress={() => router.push('/entrego')} />
         {yo.lugar ? donde : null}</View>
     </Pantalla>

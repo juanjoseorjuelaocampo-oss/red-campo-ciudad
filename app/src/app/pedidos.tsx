@@ -2,7 +2,7 @@ import { Redirect, router } from 'expo-router';
 import { View } from 'react-native';
 import { useYo } from '../datos.tsx';
 import { noVa, terminado, type Estado, type Pedido } from '../reglas.ts';
-import { Ir, Pantalla, T, elDia } from '../ui.tsx';
+import { Boton, Ir, Pantalla, Vacio, elDia } from '../ui.tsx';
 
 /** Del más nuevo al más viejo. */
 export const pedidosMios = (e: Estado, id: string) => Object.values(e.pedidos).filter((p) => p.comprador === id && p.estado !== 'cancelado').reverse();
@@ -19,6 +19,6 @@ export default function Pedidos() {
   if (yo?.rol !== 'comprador') return <Redirect href="/" />;
   const mios = pedidosMios(estado, id);
   return <Pantalla titulo="Tus pedidos" volver="Atrás">
-    {mios.length ? <View>{mios.map((p) => <VerPedido key={p.id} p={p} />)}</View> : <T t={18}>Todavía no has pedido nada.</T>}
+    {mios.length ? <View>{mios.map((p) => <VerPedido key={p.id} p={p} />)}</View> : <Vacio dibujo="basket" texto="Todavía no has pedido nada."><Boton onPress={() => router.dismissTo('/compra')}>Ver la cosecha</Boton></Vacio>}
   </Pantalla>;
 }

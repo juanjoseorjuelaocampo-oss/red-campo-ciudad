@@ -7,14 +7,14 @@ import { useYo } from '../datos.tsx';
 import { SERVIDOR } from '../red.ts';
 import { Contar } from '../reclamo.tsx';
 import { alertas, cuentas, debe, devuelve, estaCerrada, fincasDe, noVa, nombreFinca, puedeReclamar, totalFinca, type Item, type Malo, type Pago } from '../reglas.ts';
-import { Barra, Boton, C, Caja, Casilla, Contacto, Entre, Ir, Pantalla, Pasos, T, cuanto, elCierre, elDia, plata } from '../ui.tsx';
+import { Barra, Boton, C, Caja, Casilla, Contacto, Entre, Hecho, Ir, Pantalla, Pasos, T, cuanto, elCierre, elDia, plata } from '../ui.tsx';
 
 const PAGO: Record<Pago, string> = { falta: 'Falta pagar', dicho: 'Dijiste que pagaste. Falta que confirme', llego: 'Confirmó que recibió la plata', 'no llego': 'Dice que no le ha llegado. Revisa tu Nequi' };
 
 const REVISION = { finca: 'Ya se revisó. No lo pagas', viaje: 'Ya se revisó. No lo pagas', comprador: 'Se revisó y sí lo pagas' };
 
 export default function MiPedido() {
-  const { id: pedido } = useLocalSearchParams<{ id: string }>();
+  const { id: pedido, nuevo } = useLocalSearchParams<{ id: string; nuevo?: string }>();
   const { estado, yo, id, hacer, porEnviar, viene } = useYo();
   const [malos, setMalos] = useState<Malo[]>([]), [despues, setDespues] = useState<Malo>();
   const p = estado.pedidos[pedido];
@@ -30,7 +30,7 @@ export default function MiPedido() {
   const titulo = espera ? 'Quedó guardado' : p.estado === 'cancelado' ? (p.items.some((i) => i.estado === 'parado') ? 'Este pedido se canceló' : 'Cancelaste este pedido') : p.estado === 'entregado' ? 'Revisa antes de pagar' : p.estado === 'recibido' ? 'Paga lo que llegó bien'
     : !cerrada ? (SERVIDOR ? 'Pedido recibido' : 'Pedido guardado') : cayo ? 'Este viaje no sale' : !s?.transportador ? 'Buscando quién lo lleve' : enRuta ? 'Tu pedido ya va en camino' : 'El viaje sí sale';
   return (
-    <Pantalla titulo={titulo} sub={`Pedido del ${elDia(p.salida)}`} volver="Cosecha" mapa={carro && p.estado === 'pedido' && !cayo ? (abajo, arriba) => <Mapa abajo={abajo} arriba={arriba} leyenda={`Por dónde viene ${quien}`} linea={camino}
+    <Pantalla titulo={titulo} sub={`Pedido del ${elDia(p.salida)}`} volver="Cosecha" encima={nuevo && !espera && p.estado === 'pedido' && !cerrada ? <Hecho /> : undefined} mapa={carro && p.estado === 'pedido' && !cayo ? (abajo, arriba) => <Mapa abajo={abajo} arriba={arriba} leyenda={`Por dónde viene ${quien}`} linea={camino}
       puntos={[casa ? { lugar: casa, icono: 'casa', nombre: 'Tu casa' } : CIUDAD, { lugar: carro, icono: 'carro', color: C.amarillo, nombre: quien, movil: true } satisfies Punto]} /> : undefined} pie={
       p.estado === 'entregado' ? <Boton apagado={malos.some((m) => !m.que)} onPress={() => hacer({ tipo: 'recibir', pedido: p.id, malos })}>{malos.length ? 'Enviar y pagar lo demás' : 'Todo llegó bien'}</Boton>
         : p.estado === 'pedido' && !cerrada ? <Boton enlace onPress={() => hacer({ tipo: 'cancelar', pedido: p.id })}>Cancelar el pedido</Boton> : null}>

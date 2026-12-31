@@ -1,15 +1,17 @@
 import { Redirect, router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import Animated, { FadeInDown, LinearTransition, ZoomIn, useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 import { buscar, catalogo, DIBUJO, sinTildes } from '../catalogo.ts';
 import { useDia, useYo } from '../datos.tsx';
 import { verFoto } from '../fotos.ts';
-import { alertas, conAviso, cuentas, nombreFinca, quedan, repetir, sePuede, CIFRAS } from '../reglas.ts';
-import { Agregar, Barra, Boton, C, Caja, Campo, Dias, Dibujo3D, Entre, Pantalla, Retrato, T, comoDia, cuanto, diaCorto, elCierre, elDia, plata } from '../ui.tsx';
+import { Icono } from '../icono.tsx';
+import { alertas, conAviso, cuentas, nombreFinca, quedan, repetir, sePuede, CIFRAS, type Oferta, type Pedido } from '../reglas.ts';
+import { Agregar, Barra, Boton, C, Caja, Campo, Dias, Dibujo3D, Entre, Mece, Pantalla, Retrato, T, Vacio, comoDia, cuanto, diaCorto, elCierre, elDia, plata } from '../ui.tsx';
 import { VerPedido, esViejo, pedidosMios } from './pedidos.tsx';
 
 export default function Compra() {
-  const { estado, yo, id, carrito, ponerEnCarrito } = useYo();
+  const { estado, yo, id, carrito, ponerEnCarrito, viene } = useYo();
   const { dias, dia: salida, elegirDia } = useDia();
   const [grupo, setGrupo] = useState(''), [busca, setBusca] = useState('');
   if (yo?.rol !== 'comprador') return <Redirect href="/" />;
@@ -26,14 +28,15 @@ export default function Compra() {
   const mios = pedidosMios(estado, id);
   // Solo lo que todavía necesita algo; todos están en Cuenta.
   const activos = mios.filter((p) => !esViejo(estado, p));
+  const enCamino = activos.filter((p) => p.estado === 'pedido' && p.items.some((i) => estado.salidas[p.salida]?.recogidas.includes(i.finca)));
   const cuantos = Object.keys(carrito).length, otraVez = !cuantos && mios[0] && !mios.some((p) => p.salida === salida) ? repetir(estado, mios[0], salida) : [];
   const total = Object.entries(carrito).reduce((s, [o, q]) => s + (estado.ofertas[o]?.precio ?? 0) * q, 0);
   return (
     <Pantalla titulo={`Llega el ${diaCorto(salida)}`} sub={`Pide hasta el ${elCierre(salida)}`} volver={yo.roles.length > 1 ? 'Cambiar' : 'Cambiar de persona'} fondo={C.amarillo} cuenta
-      pie={total ? <Boton icono="canasta" onPress={() => router.push('/pedido')}>{`Ver pedido (${cuantos}), ${plata(total)}`}</Boton> : null}>
+      pie={total || enCamino.length ? <>{enCamino.map((p) => <EnCamino key={p.id} p={p} faltan={viene[p.salida]?.faltan} />)}{total ? <Canasta ofertas={Object.keys(carrito).flatMap((o) => estado.ofertas[o] ?? [])} total={total} /> : null}</> : null}>
       {alertas(estado, id, Date.now()).map((a) => <Caja key={a.pedido + a.oferta} aviso icono="ojo" titulo={a.recibido ? `No consumas: ${a.nombre}` : `Pararon la venta de ${a.nombre}`}>
         <T>{a.recibido ? 'Puede hacer daño. Guarda una muestra y habla con la finca antes de pagar. Si te sientes mal, busca atención médica.' : a.danino ? 'Puede hacer daño. No lo recibas ni lo pagues.' : 'No te va a llegar y no lo pagas.'}</T></Caja>)}
-      {activos.length ? <View>{activos.map((p) => <VerPedido key={p.id} p={p} />)}</View> : null}
+      {activos.length > enCamino.length ? <View>{activos.filter((p) => !enCamino.includes(p)).map((p) => <VerPedido key={p.id} p={p} />)}</View> : null}
       {dias.length > 1 ? <Dias opciones={dias.map(comoDia)} valor={[salida]} onCambio={elegirDia} /> : null}
       {hay.length ? <Campo titulo="Buscar" value={busca} onChangeText={setBusca} placeholder="Huevos, lulo, yuca" autoCorrect={false} returnKeyType="search" /> : null}
       {grupos.length > 1 && !q ? <View style={{ gap: 12 }}>
@@ -55,11 +58,30 @@ export default function Compra() {
           </Pressable>
           <View style={s.agregar}><Agregar nombre={o.producto} valor={carrito[o.id] ?? 0} max={quedo} onCambio={(n) => (conAviso(o) && !carrito[o.id] ? ver() : ponerEnCarrito(o.id, n))} /></View>
         </View>); })}</View>
-      {q && !salen.length ? <T t={18}>Hoy no hay eso. Prueba con otro nombre.</T> : null}
-      {hay.length ? null : <T t={18}>Todavía no hay cosecha para ese día. Vuelve a mirar en unos días.</T>}
+      {q && !salen.length ? <Vacio dibujo="basket" texto="Hoy no hay eso. Prueba con otro nombre."><Boton suave onPress={() => setBusca('')}>Ver todo</Boton></Vacio> : null}
+      {hay.length ? null : <Vacio dibujo="seedling" texto="Todavía no hay cosecha para ese día. Vuelve a mirar en unos días." />}
       {pronto.length ? <Caja icono="mata" titulo="Viene pronto">{pronto.map((o) => <Entre key={o.id} a={[o.producto, o.variedad].filter(Boolean).join(', ')} b={`Desde el ${elDia(o.desde!)}`} />)}</Caja> : null}
     </Pantalla>
   );
+}
+
+/** El pedido que ya viene, siempre a la vista mientras se sigue comprando. */
+const EnCamino = ({ p, faltan }: { p: Pedido; faltan?: number }) => (
+  <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/mio', params: { id: p.id } })} style={({ pressed }) => [s.viene, pressed && { opacity: 0.75 }]}>
+    <Mece x={6}><Dibujo3D n="delivery-truck" t={40} /></Mece>
+    <View style={{ flex: 1 }}><T t={17} p={800}>Tu pedido viene</T><T t={15}>{faltan === 1 ? 'Solo falta la tuya' : faltan ? `Le faltan ${faltan} entregas con la tuya` : 'Ver cómo va'}</T></View>
+    <Icono n="sigue" c={C.tinta} /></Pressable>);
+
+/** Lo que llevas, a la vista: cada producto en un círculo. Salta un poco cuando cambia, para saber que sí quedó. */
+function Canasta({ ofertas, total }: { ofertas: Oferta[]; total: number }) {
+  const salto = useSharedValue(1), antes = useRef(total), n = ofertas.length, caben = n > 3 ? 2 : 3;
+  useEffect(() => { if (antes.current !== total) salto.value = withSequence(withTiming(1.03, { duration: 90 }), withTiming(1, { duration: 160 })); antes.current = total; }, [total]);
+  const estilo = useAnimatedStyle(() => ({ transform: [{ scale: salto.value }] }));
+  return <Animated.View entering={FadeInDown.duration(220)}><Animated.View style={estilo}>
+    <Boton onPress={() => router.push('/pedido')} antes={<View style={{ flexDirection: 'row', paddingLeft: 10 }}>{ofertas.slice(-caben).map((o) =>
+      <Animated.View key={o.id} entering={ZoomIn.duration(200)} layout={LinearTransition.duration(200)} style={s.llevo}>
+        {o.foto ? <Image accessible={false} source={{ uri: verFoto(o.foto) }} style={{ width: 32, height: 32 }} /> : <Retrato nombre={o.producto} t={20} />}</Animated.View>)}{n > caben ? <View style={s.llevo}><T t={14} p={800}>{`+${n - caben}`}</T></View> : null}</View>}>
+      {`Ver pedido, ${plata(total)}`}</Boton></Animated.View></Animated.View>;
 }
 
 // Transparentes: sirven sobre fondo claro y oscuro.
@@ -67,6 +89,8 @@ const TONO: Record<string, string> = { frutas: '#FF8A0026', verduras: '#2EA84A26
 const s = StyleSheet.create({
   grupo: { minWidth: 104, height: 104, borderRadius: 20, paddingHorizontal: 10, gap: 6, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: 'transparent' },
   grande: { flex: 1, height: 156, borderRadius: 26 },
+  viene: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 64, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 8, backgroundColor: C.amarillo },
+  llevo: { width: 36, height: 36, borderRadius: 18, marginLeft: -10, borderWidth: 2, borderColor: C.azul, backgroundColor: C.claro, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
   rejilla: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 20 },
   producto: { width: '48%' },
   foto: { width: '100%', height: 124, borderRadius: 18, backgroundColor: C.claro, alignItems: 'center', justifyContent: 'center' },

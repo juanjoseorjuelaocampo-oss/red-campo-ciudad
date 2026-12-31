@@ -23,7 +23,7 @@ export default function Confirmar() {
     // El código lo dice el comprador al recibir; así se sabe que llegó a sus manos.
     const codigo = String(1000 + (parseInt(nuevoPedido.slice(0, 8), 16) % 9000));
     if (await hacer({ tipo: 'pedido', salida, direccion, ...(lugar && { lugar }), codigo, items: items.map(([oferta, cantidad]) => ({ oferta, cantidad })) }, id, nuevoPedido)) {
-      router.dismissTo('/compra'); router.push({ pathname: '/mio', params: { id: nuevoPedido } }); vaciarCarrito();
+      router.dismissTo('/compra'); router.push({ pathname: '/mio', params: { id: nuevoPedido, nuevo: '1' } }); vaciarCarrito();
     } else setEnviando(false);
   };
   if (marca) return (

@@ -56,7 +56,7 @@ Los pedidos cierran dos días antes, a las 6 p. m. La plata va directo de una pe
 
 ## Descargar
 
-El instalador para Android está en [Releases](../../releases). La versión 1.0.1 conecta los celulares entre sí: te unes a la comunidad de tu zona o creas una.
+El instalador para Android está en [Releases](../../releases). La versión 1.0.2 conecta los celulares entre sí: te unes a la comunidad de tu zona o creas una.
 
 ## Probarla en tu PC
 
