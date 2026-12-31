@@ -36,12 +36,16 @@ Los pedidos cierran dos días antes, a las 6 p. m. La plata va directo de una pe
 
 | Quien compra | Quien vende | Quien lleva | El líder de la comunidad |
 |:---:|:---:|:---:|:---:|
-| <img src="docs/imagenes/compra.png" alt="Cosecha disponible para el sábado" width="200"> | <img src="docs/imagenes/finca.png" alt="Lo que vendió la finca y tiene que cortar" width="200"> | <img src="docs/imagenes/recoger.png" alt="Qué recoger en cada finca, con el mapa de la ruta" width="200"> | <img src="docs/imagenes/promotor.png" alt="Resumen de los viajes para el líder" width="200"> |
+| <img src="docs/imagenes/compra.png" alt="Cosecha para el sábado, por grupos, con la canasta abajo" width="200"> | <img src="docs/imagenes/finca.png" alt="Lo que vendió la finca y tiene que cortar" width="200"> | <img src="docs/imagenes/recoger.png" alt="Qué recoger en cada finca, con el mapa de la ruta" width="200"> | <img src="docs/imagenes/promotor.png" alt="Resumen de los viajes para el líder" width="200"> |
 | Ve qué hay para ese día | Sabe cuánto cortar | Sigue la ruta sin internet | Solo ve lo que hay por resolver |
 
-| Pedir | Recibir con un código | Entregar |
+| Pedir | Ver que ya viene | Recibir con un código | Entregar |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/imagenes/pedido.png" alt="Resumen del pedido antes de confirmar" width="200"> | <img src="docs/imagenes/viene.png" alt="Barra que avisa que el pedido ya viene" width="200"> | <img src="docs/imagenes/mio.png" alt="Código para recibir el pedido" width="200"> | <img src="docs/imagenes/entregar.png" alt="Entrega de un pedido con su código" width="200"> |
+
+| Poner el precio del viaje | La comunidad | Pedido hecho |
 |:---:|:---:|:---:|
-| <img src="docs/imagenes/pedido.png" alt="Resumen del pedido antes de confirmar" width="200"> | <img src="docs/imagenes/mio.png" alt="Código para recibir el pedido" width="200"> | <img src="docs/imagenes/entregar.png" alt="Entrega de un pedido con su código" width="200"> |
+| <img src="docs/imagenes/precio.png" alt="Barra para escoger cuánto se cobra y desde cuántos pedidos sale" width="200"> | <img src="docs/imagenes/comunidad.png" alt="Líderes, fincas y transportadores de la comunidad en círculo" width="200"> | <img src="docs/imagenes/hecho.png" alt="Pedido guardado, con los pasos que siguen" width="200"> |
 
 ## Qué trae
 
@@ -71,7 +75,7 @@ npm run web
 Así funciona en un solo equipo. Para usar varios celulares a la vez hay que encender también el servidor: los pasos están en [app/README.md](app/README.md).
 
 ```bash
-npm test        # en app: 44 pruebas; en servidor: 22
+npm test        # en app: 46 pruebas; en servidor: 25
 npm run tipos   # revisión del código
 ```
 
